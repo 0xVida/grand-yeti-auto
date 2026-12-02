@@ -1,0 +1,21 @@
+{
+  "name": "grand-yeti-auto",
+  "version": "1.0.0",
+  "description": "Grand Yeti Auto — Frost City open-world 3D Yeti action game (Three.js + Vite)",
+  "private": true,
+  "scripts": {
+    "dev": "vite --port 5173",
+    "build": "vite build",
+    "preview": "vite preview --port 5173",
+    "test": "node tests/coast.cjs && node tests/gameplay.cjs && node tests/lighting.cjs && node tests/driving-input.cjs && node tests/missions.cjs && node tests/story.cjs && node tests/rules.cjs && node tests/side.cjs && node tests/cab.cjs && node tests/speech.cjs && node tests/play.cjs && node tests/street.cjs && node tests/road.cjs && node tests/lesson.cjs && node tests/water.cjs && node tests/onchain-assets.cjs"
+  },
+  "devDependencies": {
+    "vite": "^6.2.0"
+  },
+  "dependencies": {
+    "@mysten/enoki": "^2.0.6",
+    "@mysten/sui": "^3.2.0",
+    "@mysten/wallet-standard": "^0.23.0",
+    "qrcode": "^1.5.4"
+  }
+}
