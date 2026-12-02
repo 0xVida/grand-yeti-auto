@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="version" content="1.0.0" />
+  <meta name="description" content="Frost City 3D arctic sandbox featuring Lofi the Yeti - snow-drifting, Frost Patrol pursuits, dynamic aurora skies, and live pirate radio." />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="Grand Yeti Auto: Frost City" />
+  <meta property="og:description" content="Steal cars, drift on ice and outrun Frost Patrol as Lofi the Yeti. Free in your browser, on computer or phone." />
+  <meta property="og:url" content="%SITE%" />
+  <meta property="og:image" content="%SITE%assets/ui/share.jpg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" type="image/png" href="assets/ui/favicon.png" />
+  <link rel="apple-touch-icon" href="assets/ui/logo.png" />
+  <title>Grand Yeti Auto · Frost City</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/frost.css?v=12.10.0">
+  <link rel="stylesheet" href="css/phone.css?v=12.10.0">
+  <link rel="stylesheet" href="css/controls.css?v=12.10.0">
+</head>
+<body>
+
+  <!-- Mobile Portrait Rotate-to-Landscape Lock -->
+  <div id="fc-rotate-lock" aria-live="polite">
+    <div class="fc-rotate-card">
+      <div class="fc-rotate-icon" aria-hidden="true">
+        <svg viewBox="0 0 64 64" width="64" height="64" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="20" y="10" width="24" height="44" rx="4" />
+          <circle cx="32" cy="48" r="1.6" fill="currentColor" stroke="none" />
+          <path d="M12 36 A21 21 0 0 1 18 16" stroke="#7dd3fc" />
+          <path d="M14 15 L19 15 L18.5 20" stroke="#7dd3fc" />
+          <path d="M52 28 A21 21 0 0 1 46 48" stroke="#7dd3fc" />
+          <path d="M50 49 L45 49 L45.5 44" stroke="#7dd3fc" />
+        </svg>
+      </div>
+      <div class="fc-rotate-title">Rotate to Landscape</div>
+      <div class="fc-rotate-sub">Grand Yeti Auto plays best sideways</div>
+    </div>
+  </div>
+
+  <!-- Title Stage & Postcard Boot Loader -->
+  <section id="fc-start" aria-label="Title Screen">
+    <canvas id="fc-snowfx" aria-hidden="true"></canvas>
+
+    <!-- Full-screen Vintage Postcard Splash (visible while loading, fades out once ready) -->
+    <div id="fc-postcard-stage" aria-hidden="true">
+      <img id="fc-postcard-art" src="assets/ui/frost-city-postcard.jpg" alt="Frost City">
+      <p id="fc-load-tip" class="fc-tip"><b>Tip</b> <span></span></p>
+    </div>
+
+    <!-- Classic Angled-Tile Home Screen (visible once loaded, no cloth switcher) -->
+    <div id="fc-title-stage">
+      <div class="fc-crest-wrap">
+        <img id="fc-crest-art" src="assets/ui/frost-title-crest.jpg" alt="Grand Yeti Auto: Frost City">
+      </div>
+
+      <div id="fc-tile-deck" role="menu" aria-label="Main Menu">
+        <button type="button" id="fc-continue" class="fc-tile" data-caption="Resume Game" hidden>
+          <span class="fc-tile-inner">
+            <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M12 10 L34 24 L12 38 Z M34 12 H40 V36 H34 Z"/></svg>
+          </span>
+        </button>
+
+        <button type="button" id="fc-play" class="fc-tile is-selected" data-caption="Start Game">
+          <span class="fc-tile-inner">
+            <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M14 10 L38 24 L14 38 Z"/></svg>
+          </span>
+        </button>
+
+        <button type="button" id="fc-btn-settings" class="fc-tile" data-caption="Settings">
+          <span class="fc-tile-inner">
+            <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 16a8 8 0 1 0 0 16 8 8 0 0 0 0-16zm16.4 6.2-3.1-.5a13.4 13.4 0 0 0-1.3-3.1l1.9-2.6a1.5 1.5 0 0 0-.1-1.9l-2.3-2.3a1.5 1.5 0 0 0-1.9-.1l-2.6 1.9a13.4 13.4 0 0 0-3.1-1.3l-.5-3.1A1.5 1.5 0 0 0 25.9 6h-3.8a1.5 1.5 0 0 0-1.5 1.2l-.5 3.1a13.4 13.4 0 0 0-3.1 1.3l-2.6-1.9a1.5 1.5 0 0 0-1.9.1l-2.3 2.3a1.5 1.5 0 0 0-.1 1.9l1.9 2.6a13.4 13.4 0 0 0-1.3 3.1l-3.1.5A1.5 1.5 0 0 0 6 22.1v3.8a1.5 1.5 0 0 0 1.2 1.5l3.1.5a13.4 13.4 0 0 0 1.3 3.1l-1.9 2.6a1.5 1.5 0 0 0 .1 1.9l2.3 2.3a1.5 1.5 0 0 0 1.9.1l2.6-1.9a13.4 13.4 0 0 0 3.1 1.3l.5 3.1a1.5 1.5 0 0 0 1.5 1.2h3.8a1.5 1.5 0 0 0 1.5-1.2l.5-3.1a13.4 13.4 0 0 0 3.1-1.3l2.6 1.9a1.5 1.5 0 0 0 1.9-.1l2.3-2.3a1.5 1.5 0 0 0 .1-1.9l-1.9-2.6a13.4 13.4 0 0 0 1.3-3.1l3.1-.5a1.5 1.5 0 0 0 1.2-1.5v-3.8a1.5 1.5 0 0 0-1.2-1.5z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/></svg>
+          </span>
+        </button>
+
+        <button type="button" id="fc-tile-controls" class="fc-tile" data-caption="Controls">
+          <span class="fc-tile-inner">
+            <svg viewBox="0 0 48 48" aria-hidden="true"><rect x="7" y="14" width="34" height="20" rx="4" fill="none" stroke="currentColor" stroke-width="3.5"/><path d="M16 20 V28 M12 24 H20" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/><circle cx="31" cy="22" r="2.5"/><circle cx="35" cy="26" r="2.5"/></svg>
+          </span>
+        </button>
+      </div>
+
+      <div id="fc-tile-caption">Start Game</div>
+      <div id="fc-tile-sub" data-fc-touch="Tap to choose">Use Left / Right arrows or click a tile</div>
+
+      <select id="fc-quality" hidden aria-label="Graphics Quality">
+        <option value="low">Low</option>
+        <option value="medium" selected>Medium</option>
+        <option value="high">High</option>
+        <option value="ultra">Ultra</option>
+      </select>
+
+      <div id="fc-settings-modal" hidden role="dialog" aria-modal="true" aria-label="Settings">
+        <div class="fc-settings-box">
+          <div class="fc-settings-head">
+            <span>Settings</span>
+            <button type="button" id="fc-settings-close" aria-label="Close Settings">Back</button>
+          </div>
+          <div class="fc-settings-body">
+            <div class="fc-settings-row">
+              <span class="fc-settings-label">Graphics Quality</span>
+              <div class="fc-gfx-group" role="group" aria-label="Graphics Quality">
+                <button type="button" class="fc-gfx-btn" data-fc-gfx="low">Low</button>
+                <button type="button" class="fc-gfx-btn" data-fc-gfx="medium" data-active="true">Medium</button>
+                <button type="button" class="fc-gfx-btn" data-fc-gfx="high">High</button>
+              </div>
+            </div>
+            <div class="fc-settings-row fc-phone-only">
+              <span class="fc-settings-label">Frame Rate</span>
+              <div class="fc-gfx-group" role="group" aria-label="Frame Rate">
+                <button type="button" class="fc-gfx-btn" data-fc-fps="30">30 cooler</button>
+                <button type="button" class="fc-gfx-btn" data-fc-fps="60">60 smoother</button>
+              </div>
+            </div>
+            <label class="fc-settings-row fc-settings-slider" for="fc-set-volume">
+              <span class="fc-settings-label">Master Volume</span>
+              <input id="fc-set-volume" type="range" min="0" max="100" value="80">
+            </label>
+            <label class="fc-settings-row fc-settings-slider" for="fc-set-musicvol">
+              <span class="fc-settings-label">Frost Radio Volume</span>
+              <input id="fc-set-musicvol" type="range" min="0" max="100" value="55">
+            </label>
+            <div class="fc-settings-row">
+              <span class="fc-settings-label">Default Sprint</span>
+              <button type="button" id="fc-set-autosprint" class="fc-set-toggle" data-enabled="false">OFF</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="fc-newgame" hidden role="dialog" aria-modal="true" aria-labelledby="fc-newgame-title">
+        <div class="fc-settings-box">
+          <div class="fc-settings-head"><span id="fc-newgame-title">Start over?</span></div>
+          <p class="fc-newgame-text">Your saved game will be erased: cash, weapons, outfits and missions.</p>
+          <div class="fc-newgame-row">
+            <button type="button" id="fc-newgame-back" class="fc-set-toggle">KEEP MY GAME</button>
+            <button type="button" id="fc-newgame-yes" class="fc-set-toggle fc-newgame-yes">START OVER</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="fc-home-controls" hidden>
+        <div class="fc-hc-box">
+          <div class="fc-hc-head">
+            <span>Controls</span>
+            <button type="button" id="fc-hc-close" aria-label="Close Controls">&#10005;</button>
+          </div>
+          <div id="fc-keys-home"></div>
+        </div>
+      </div>
+
+      <p id="fc-loaderr" role="alert"></p>
+    </div>
+
+    <div id="fc-loadbox" aria-live="polite">
+      <div id="fc-loader"><div id="fc-loadbar"></div></div>
+    </div>
+  </section>
+
+  <!-- In-Game Frost City HUD & Overlays -->
+  <main id="fc-hud" aria-label="Game Heads Up Display">
+
+    <!-- Top-Left Circular Radar & Stamina -->
+    <aside id="fc-radar-frame">
+      <div class="fc-radar-shell">
+        <canvas id="fc-minimap" width="300" height="300"></canvas>
+        <span class="fc-radar-north" aria-hidden="true">N</span>
+      </div>
+      <div class="fc-meter fc-meter-stamina">
+        <div id="fc-stamina-fill"></div>
+      </div>
+    </aside>
+
+    <!-- Bottom-Right District, Vehicle Callout & Telemetry -->
+    <div id="fc-vehname" class="fc-fade"></div>
+    <div id="fc-zone" class="fc-fade"></div>
+
+    <section id="fc-speedo" aria-label="Vehicle Telemetry">
+      <div class="fc-speed-readout">
+        <span id="fc-speed">0</span><small>KM/H</small>
+      </div>
+      <div class="fc-gear-line">GEAR <b id="fc-gear">N</b></div>
+      <div class="fc-gauge fc-gauge-rpm"><div id="fc-rpm-fill"></div></div>
+      <div class="fc-gauge fc-gauge-hull"><div id="fc-hull-fill"></div></div>
+      <div class="fc-fuel"><svg viewBox="0 0 16 16" width="13" height="13" fill="currentColor" aria-hidden="true"><path d="M2 1h7v13H2zM3.500 2.500v3.500h4V2.500zM1 14h9v1.500H1zM10 4l3 2.500V12a1 1 0 0 1-2 0V9h-1V7.500h2.500V12"/></svg><div class="fc-gauge"><div id="fc-fuel-fill"></div></div></div>
+    </section>
+
+    <!-- Center Viewport: Reticle, Arrest Progress, Radio, Banners, Prompts -->
+    <div id="fc-reticle"><i></i></div>
+    <div id="fc-arrest-bar"><div id="fc-arrest-fill"></div></div>
+    <div id="fc-radio" class="fc-fade"></div>
+    <div id="fc-banner" class="fc-banner"></div>
+    <div id="fc-interact"></div>
+    <div id="fc-objective"></div>
+
+    <!-- Top-Left Contextual Help & Top-Right Status Rack -->
+    <aside id="fc-help"></aside>
+    <div id="fc-toasts" aria-live="polite"></div>
+
+    <!-- Top-Right Status Cluster -->
+    <header id="fc-status-rack">
+      <div class="fc-vc-hud-top">
+        <div class="fc-vc-hud-left">
+          <div id="fc-clock">18:00</div>
+          <div id="fc-cash">$0</div>
+          <div class="fc-vc-vitals">
+            <span id="fc-armor-readout" hidden><svg class="fc-v-icon fc-v-shield" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 2 L20 5.5 V11.5 C20 16.8 16.6 20.8 12 22.5 C7.4 20.8 4 16.8 4 11.5 V5.5 Z" fill="currentColor" stroke="#040d17" stroke-width="2" stroke-linejoin="round"/></svg><b id="fc-armor-num">000</b></span>
+            <span id="fc-hp-readout"><svg class="fc-v-icon fc-v-heart" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 21.2 C11.4 20.7 3.5 15.2 3.5 9.2 C3.5 5.9 6.1 3.5 9.1 3.5 C10.8 3.5 12 4.5 12 4.5 C12 4.5 13.2 3.5 14.9 3.5 C17.9 3.5 20.5 5.9 20.5 9.2 C20.5 15.2 12.6 20.7 12 21.2 Z" fill="currentColor" stroke="#040d17" stroke-width="2" stroke-linejoin="round"/></svg><b id="fc-hp-num">100</b></span>
+          </div>
+          <div id="fc-wanted" aria-label="Wanted Level"></div>
+        </div>
+        <div class="fc-vc-hud-right">
+          <div id="fc-weapon" class="fc-weapon-box">
+            <div id="fc-weapon-glyph"></div>
+          </div>
+          <div id="fc-ammo"></div>
+          <div id="fc-weapon-label" hidden>Fists</div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Full-City Atlas (M / Tab) -->
+    <section id="fc-mapwrap" aria-label="Frost City Map">
+      <header class="fc-map-header">
+        <div class="fc-pause-brand">Frost City</div>
+        <div class="fc-map-title">MAP</div>
+      </header>
+      <canvas id="fc-fullmap"></canvas>
+      <div class="fc-map-legend">
+        <span data-fc-touch="Drag to move, pinch to zoom"><kbd>Esc</kbd> Close</span>
+        <span><svg class="fc-leg-svg" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M8 1.5 L14.5 7.5 H12.2 V14 H3.8 V7.5 H1.5 Z" fill="#4ade80" stroke="#040d17" stroke-width="1.4" stroke-linejoin="round"/></svg>Lofi's House</span>
+        <span><svg class="fc-leg-svg" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><rect x="3.5" y="5.5" width="6.2" height="8.5" rx="1" fill="#38bdf8" stroke="#040d17" stroke-width="1.2"/><rect x="5" y="2.6" width="3.2" height="2.9" fill="#f8fafc" stroke="#040d17" stroke-width="1.1"/><path d="M9.5 3.6 L14 1.8 M9.7 4.2 L14.5 4.2 M9.5 4.8 L13.8 6.6" stroke="#7dd3fc" stroke-width="1.3" stroke-linecap="round"/></svg>Spray n Drive</span>
+        <span><svg class="fc-leg-svg" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M8 14.2 L2 3.2 H14 Z" fill="#fbbf24" stroke="#040d17" stroke-width="1.4" stroke-linejoin="round"/></svg>Slice &amp; Steam</span>
+        <span><svg class="fc-leg-svg" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="#ef4444" stroke="#040d17" stroke-width="1.3"/><path d="M4.2 8 H11.8 M8 4.2 V11.8" stroke="#ffffff" stroke-width="1.5" stroke-linecap="round"/></svg>Cold Steel</span>
+        <span><svg class="fc-leg-svg" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M2 5.4 L5.2 2.4 H10.8 L14 5.4 L11.8 8.2 L11.2 13.8 H4.8 L4.2 8.2 Z" fill="#a855f7" stroke="#040d17" stroke-width="1.3" stroke-linejoin="round"/></svg>Drip Lab</span>
+        <span><svg class="fc-leg-svg" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><rect x="2.5" y="2.5" width="7.5" height="11.5" rx="1" fill="#f97316" stroke="#040d17" stroke-width="1.3"/><path d="M10 5.2 L13.4 7.4 V12.2" fill="none" stroke="#fde68a" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Gas Station</span>
+        <span><svg class="fc-leg-svg" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M8 1.4 L9.8 6.2 L14.6 8 L9.8 9.8 L8 14.6 L6.2 9.8 L1.4 8 L6.2 6.2 Z" fill="#ec4899" stroke="#040d17" stroke-width="1.3" stroke-linejoin="round"/></svg>Alpine Spa</span>
+      </div>
+    </section>
+
+    <!-- Yeti OS Smartphone (Press P) -->
+    <aside id="fc-phone" hidden aria-label="Yeti OS Smartphone">
+      <div class="fc-phone-screen">
+        <!-- Top Status Bar & Dynamic Island -->
+        <div class="fc-phone-statusbar">
+          <span id="fc-phone-time">18:00</span>
+                    <div class="fc-phone-indicators" aria-hidden="true">
+            <span class="fc-sig-bars"><i></i><i></i><i></i><i></i></span>
+                        <span class="fc-batt"><i></i></span>
+          </div>
+        </div>
+
+        <!-- In-Phone Dialing / Action Toast Banner -->
+        <div id="fc-phone-dialer" class="fc-phone-dialer" hidden aria-live="polite">
+          <span class="fc-dialer-dot"></span>
+          <span id="fc-phone-dialer-text">Dialing...</span>
+        </div>
+
+        <!-- Interactive App Viewport -->
+        <div class="fc-phone-viewport">
+
+          <!-- HOME SCREEN -->
+          <section class="fc-phone-view" data-screen="home" data-active="true" aria-label="Home Screen">
+            <div class="fc-home-clock">
+              <div id="fc-phone-home-time">18:00</div>
+              <div id="fc-phone-home-meta">Frost City </div>
+            </div>
+
+            <div class="fc-phone-cash-pill">
+              <span class="fc-cash-label">YETIPAY</span>
+              <b id="fc-phone-cash">$0</b>
+            </div>
+
+            <div class="fc-app-grid"></div>
+          </section>
+
+          <!-- CALLS / CALL LOGS & CONTACTS -->
+          <section class="fc-phone-view" data-screen="calls" aria-label="Calls">
+            <header class="fc-app-nav">
+              <button type="button" class="fc-app-back" data-fc-nav="home">&lsaquo; Home</button>
+              <span class="fc-app-title">Calls</span>
+              <span class="fc-app-spacer"></span>
+            </header>
+            <div class="fc-seg-tabs" role="tablist">
+              <button type="button" class="fc-seg-btn" data-calls-tab="recents" data-active="true">Recents</button>
+              <button type="button" class="fc-seg-btn" data-calls-tab="contacts">Contacts</button>
+            </div>
+            <div id="fc-call-recents" class="fc-phone-scroll fc-call-pane" data-active="true"></div>
+            <div id="fc-call-contacts" class="fc-phone-scroll fc-call-pane"></div>
+          </section>
+
+          <!-- MESSAGES / FROST CITY SMS -->
+          <section class="fc-phone-view" data-screen="messages" aria-label="Messages">
+            <header class="fc-app-nav">
+              <button type="button" id="fc-msg-back" class="fc-app-back" data-fc-nav="home">&lsaquo; Home</button>
+              <span id="fc-msg-title" class="fc-app-title">Messages</span>
+              <span class="fc-app-spacer"></span>
+            </header>
+            <div id="fc-msg-inbox" class="fc-phone-scroll"></div>
+            <div id="fc-msg-thread" class="fc-phone-scroll fc-msg-thread" hidden></div>
+          </section>
+
+          <!-- YETIRIDE / VEHICLE DELIVERY -->
+          <section class="fc-phone-view" data-screen="rides" aria-label="YetiRide">
+            <header class="fc-app-nav">
+              <button type="button" class="fc-app-back" data-fc-nav="home">&lsaquo; Home</button>
+              <span class="fc-app-title">YetiRide</span>
+              <span class="fc-app-spacer"></span>
+            </header>
+            <div class="fc-phone-scroll fc-app-pad">
+              <div class="fc-ios-section-label">CURBSIDE VALET</div>
+              <div class="fc-card-list">
+                <button type="button" class="fc-action-card" data-fc-app="car:sport">
+                  <div class="fc-card-info">
+                    <b>Glacier GT</b>
+                    <span>Sport Coupe &middot; High Speed</span>
+                  </div>
+                  <em class="fc-price-chip fc-pill-blue">$400</em>
+                </button>
+                <button type="button" class="fc-action-card" data-fc-app="car:muscle">
+                  <div class="fc-card-info">
+                    <b>Avalanche</b>
+                    <span>Muscle V8 &middot; Heavy Drift</span>
+                  </div>
+                  <em class="fc-price-chip fc-pill-blue">$450</em>
+                </button>
+                <button type="button" class="fc-action-card" data-fc-app="car:suv">
+                  <div class="fc-card-info">
+                    <b>Blizzard 4x4</b>
+                    <span>Armored SUV &middot; All-Terrain</span>
+                  </div>
+                  <em class="fc-price-chip fc-pill-blue">$500</em>
+                </button>
+                <button type="button" class="fc-action-card" data-fc-app="car:taxi">
+                  <div class="fc-card-info">
+                    <b>Ice Cab</b>
+                    <span>City Cruiser &middot; Fare Ready</span>
+                  </div>
+                  <em class="fc-price-chip fc-pill-blue">$200</em>
+                </button>
+              </div>
+              <div class="fc-ios-footnote">Parked at the nearest curb. Follow the GPS on your radar.</div>
+            </div>
+          </section>
+
+          <!-- CRYODROP / SUPPLY DROP -->
+          <section class="fc-phone-view" data-screen="supply" aria-label="CryoDrop">
+            <header class="fc-app-nav">
+              <button type="button" class="fc-app-back" data-fc-nav="home">&lsaquo; Home</button>
+              <span class="fc-app-title">CryoDrop</span>
+              <span class="fc-app-spacer"></span>
+            </header>
+            <div class="fc-phone-scroll fc-app-pad">
+              <div class="fc-ios-section-label">TACTICAL SUPPLIES</div>
+              <div class="fc-card-list">
+                <button type="button" class="fc-action-card" data-fc-app="armor">
+                  <div class="fc-card-info">
+                    <b>Cryo Armor</b>
+                    <span>Restores Kevlar vest to 100%</span>
+                  </div>
+                  <em class="fc-price-chip fc-pill-amber">$250</em>
+                </button>
+                <button type="button" class="fc-action-card" data-fc-app="ammo">
+                  <div class="fc-card-info">
+                    <b>Full Ammo Crate</b>
+                    <span>+2 clips for Pistol, SMG, Shotgun &amp; Rifle</span>
+                  </div>
+                  <em class="fc-price-chip fc-pill-amber">$100</em>
+                </button>
+              </div>
+              <div class="fc-card-list">
+                <button type="button" class="fc-action-card" data-fc-app="fuelcan">
+                  <div class="fc-card-info">
+                    <b>Fuel Can</b>
+                    <span>A third of a tank for the car you are in or next to</span>
+                  </div>
+                  <em class="fc-price-chip">$60</em>
+                </button>
+              </div>
+              <div class="fc-ios-footnote">Instant drone drop from Cold Steel &amp; Cryo Med.</div>
+            </div>
+          </section>
+
+          <!-- ICE CAB / DISPATCH -->
+          <section class="fc-phone-view" data-screen="cab" aria-label="Ice Cab">
+            <header class="fc-app-nav">
+              <button type="button" class="fc-app-back" data-fc-nav="home">&lsaquo; Home</button>
+              <span class="fc-app-title">Ice Cab</span>
+              <span class="fc-app-spacer"></span>
+            </header>
+            <div class="fc-phone-scroll fc-app-pad">
+              <div class="fc-ios-section-label">DRIVER DISPATCH</div>
+              <div id="fc-cab-status" class="fc-stat-card">
+                <div class="fc-stat-row"><span>Status</span><b>Standby</b></div>
+                <div class="fc-stat-row"><span>Next Fare</span><b>Ready to dispatch</b></div>
+              </div>
+              <button type="button" id="fc-cab-launch" class="fc-primary-cta" data-fc-app="taxi">
+                Start driving
+              </button>
+              <button type="button" id="fc-cab-cancel" class="fc-danger-cta" data-fc-app="taxi:cancel" hidden>
+                Go off duty
+              </button>
+              <div class="fc-ios-footnote">Pick up waiting passengers at the yellow curb beacon and drive them to their destination for cash + speed tip.</div>
+            </div>
+          </section>
+
+          <!-- FROST STATS / LIVE TELEMETRY -->
+          <section class="fc-phone-view" data-screen="stats" aria-label="Frost Stats">
+            <header class="fc-app-nav">
+              <button type="button" class="fc-app-back" data-fc-nav="home">&lsaquo; Home</button>
+              <span class="fc-app-title">Frost Stats</span>
+              <span class="fc-app-spacer"></span>
+            </header>
+            <div class="fc-phone-scroll fc-app-pad">
+              <div class="fc-ios-section-label">STATUS</div>
+              <div class="fc-stat-card">
+                <div class="fc-stat-row"><span>District</span><b id="fc-stat-district">Frost City</b></div>
+                <div class="fc-stat-row"><span>Weather</span><b id="fc-stat-weather">Snowfall</b></div>
+                <div class="fc-stat-row"><span>YetiPay</span><b id="fc-stat-cash" class="fc-txt-green">$0</b></div>
+              </div>
+              <div class="fc-ios-section-label">VITALS</div>
+              <div class="fc-stat-card fc-stat-bars">
+                <div class="fc-stat-bar-group">
+                  <div class="fc-stat-bar-head"><span>Health</span><b id="fc-stat-hp">100%</b></div>
+                  <div class="fc-stat-track"><div id="fc-stat-hp-bar" class="fc-stat-fill fc-fill-hp"></div></div>
+                </div>
+                <div class="fc-stat-bar-group">
+                  <div class="fc-stat-bar-head"><span>Cryo Armor</span><b id="fc-stat-armor">0%</b></div>
+                  <div class="fc-stat-track"><div id="fc-stat-armor-bar" class="fc-stat-fill fc-fill-armor"></div></div>
+                </div>
+              </div>
+              <div class="fc-ios-section-label">PATROL HEAT</div>
+              <div class="fc-stat-card">
+                <div class="fc-stat-row"><span>Wanted Level</span><b id="fc-stat-wanted">0 / 5</b></div>
+                <div class="fc-stat-row fc-stat-stars-row"><div id="fc-stat-stars" class="fc-stat-stars" aria-hidden="true"></div></div>
+              </div>
+            </div>
+          </section>
+
+        </div>
+
+        <!-- Bottom Home Indicator Bar -->
+        <button type="button" id="fc-phone-homebar" aria-label="Return to Home Screen"><span></span></button>
+      </div>
+    </aside>
+
+    <!-- Pause Menu (Esc) - Classic Spacious Trapezoid Layout -->
+    <section id="fc-pause" hidden aria-label="Pause Menu">
+      <div class="fc-pause-esc-badge">ESC &middot; RESUME</div>
+      <div class="fc-pause-canvas">
+        <header class="fc-pause-header">
+          <div class="fc-pause-brand">Frost City</div>
+          <div class="fc-pause-right">
+            <div id="fc-pause-title">WEATHER &amp; CLOCK</div>
+            <div id="fc-pause-stat">$0 &middot; Frost City</div>
+          </div>
+        </header>
+
+        <div class="fc-pause-stage">
+          <div class="fc-pause-pane" id="fc-pane-world" data-active="true">
+            <div class="fc-vc-group">
+              <div class="fc-vc-label">WEATHER</div>
+              <div class="fc-vc-choices">
+                <button type="button" class="fc-vc-opt" data-fc-weather="0">Snowfall</button>
+                <button type="button" class="fc-vc-opt" data-fc-weather="1">Blizzard</button>
+                <button type="button" class="fc-vc-opt" data-fc-weather="2">Clear Frost</button>
+                <button type="button" class="fc-vc-opt" data-fc-weather="3">Aurora Dusk</button>
+              </div>
+            </div>
+            <div class="fc-vc-group">
+              <div class="fc-vc-label">TIME OF DAY</div>
+              <div class="fc-vc-choices">
+                <button type="button" class="fc-vc-opt" data-fc-hour="9">09:00</button>
+                <button type="button" class="fc-vc-opt" data-fc-hour="14">14:00</button>
+                <button type="button" class="fc-vc-opt" data-fc-hour="18">18:00</button>
+                <button type="button" class="fc-vc-opt" data-fc-hour="23">23:00</button>
+              </div>
+            </div>
+            <div class="fc-vc-group">
+              <div class="fc-vc-label">GRAPHICS QUALITY</div>
+              <div class="fc-vc-choices">
+                <button type="button" class="fc-vc-opt" data-fc-gfx="low">Low</button>
+                <button type="button" class="fc-vc-opt" data-fc-gfx="medium" data-active="true">Medium</button>
+                <button type="button" class="fc-vc-opt" data-fc-gfx="high">High</button>
+              </div>
+            </div>
+            <div class="fc-vc-group fc-phone-only">
+              <div class="fc-vc-label">FRAME RATE</div>
+              <div class="fc-vc-choices">
+                <button type="button" class="fc-vc-opt" data-fc-fps="30">30 cooler</button>
+                <button type="button" class="fc-vc-opt" data-fc-fps="60">60 smoother</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="fc-pause-pane" id="fc-pane-audio">
+            <label class="fc-range-row" for="fc-volume">
+              <span>MASTER VOLUME</span>
+              <input id="fc-volume" type="range" min="0" max="100" value="80">
+            </label>
+            <label class="fc-range-row" for="fc-musicvol">
+              <span>FROST RADIO</span>
+              <input id="fc-musicvol" type="range" min="0" max="100" value="55">
+            </label>
+            <label class="fc-range-row" for="fc-voicevol">
+              <span>VOICES</span>
+              <input id="fc-voicevol" type="range" min="0" max="100" value="100">
+            </label>
+          </div>
+
+          <div class="fc-pause-pane" id="fc-pane-controls">
+            <div id="fc-keys-pause"></div>
+            <div class="fc-toggle-wrap">
+              <button type="button" id="fc-autosprint" class="fc-toggle-btn">DEFAULT SPRINT : OFF</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <p id="fc-pause-tip" class="fc-tip"><b>Tip</b> <span></span></p>
+
+      <nav class="fc-pause-tabs" aria-label="Pause Sections">
+        <button type="button" id="fc-resume" class="fc-tab-btn">RESUME</button>
+        <button type="button" class="fc-tab-btn" data-fc-tab="world" data-active="true">WEATHER</button>
+        <button type="button" class="fc-tab-btn" data-fc-tab="audio">AUDIO</button>
+        <button type="button" class="fc-tab-btn" data-fc-tab="controls">CONTROLS</button>
+        <button type="button" id="fc-save" class="fc-tab-btn">SAVE GAME</button>
+        <button type="button" id="fc-mainmenu" class="fc-tab-btn">MAIN MENU</button>
+      </nav>
+    </section>
+
+  </main>
+
+  <!-- Letterbox Cutscene Player -->
+  <div id="fc-cutscene" hidden aria-label="Cutscene">
+    <video id="fc-cs-video" playsinline preload="auto"></video>
+    <div id="fc-cs-flash" aria-hidden="true"></div>
+    <div class="fc-cs-bar top" aria-hidden="true"></div>
+    <div class="fc-cs-bar bottom">
+      <div id="fc-cs-sub" aria-live="polite"></div>
+    </div>
+    <button id="fc-cs-skip" type="button">SKIP &raquo; <span data-fc-touch="">SPACE</span></button>
+  </div>
+
+  <!-- WebGL 3D Engine: Three.js r128 -->
+  <script type="text/javascript" src="vendor/three.min.js"></script>
+  <script src="js/engine/math.js?v=12.10.0"></script>
+  <script src="js/interface/tips.js?v=12.10.0"></script>
+  <script src="js/interface/controls.js?v=12.10.0"></script>
+  <script src="js/engine/mesh-batch.js?v=12.10.0"></script>
+  <script src="js/graphics/composer.js?v=12.10.0"></script>
+  <script src="js/graphics/snowfall.js?v=12.10.0"></script>
+  <script src="js/graphics/sunlight.js?v=12.10.0"></script>
+  <script src="js/graphics/atmosphere.js?v=12.10.0"></script>
+  <script src="js/graphics/materials.js?v=12.10.0"></script>
+  <script src="js/graphics/ocean.js?v=12.10.0"></script>
+  <script src="js/graphics/view-budget.js?v=12.10.0"></script>
+  <script src="js/city/harbor.js?v=12.10.0"></script>
+  <script src="js/city/dressing.js?v=12.10.0"></script>
+  <script src="js/city/buildings.js?v=12.10.0"></script>
+  <script src="js/city/houses.js?v=12.10.0"></script>
+  <script src="js/city/city-gen.js?v=12.10.0"></script>
+  <script src="js/city/city-physics.js?v=12.10.0"></script>
+  <script src="js/gameplay/story.js?v=12.10.0"></script>
+  <script src="js/city/lofi-water.js?v=12.10.0"></script>
+  <script src="js/city/shops.js?v=12.10.0"></script>
+  <script src="js/city/props.js?v=12.10.0"></script>
+  <script src="js/characters/retarget.js?v=12.10.0"></script>
+  <script src="js/characters/hands.js?v=12.10.0"></script>
+  <script src="js/characters/yeti.js?v=12.10.0"></script>
+  <script src="js/characters/lofi.js?v=12.10.0"></script>
+  <script src="js/characters/car-mesh.js?v=12.10.0"></script>
+  <script src="js/characters/car-sim.js?v=12.10.0"></script>
+  <script src="js/characters/citizens.js?v=12.10.0"></script>
+  <script src="js/gameplay/fx.js?v=12.10.0"></script>
+  <script src="js/gameplay/sound.js?v=12.10.0"></script>
+  <script src="js/gameplay/drivers.js?v=12.10.0"></script>
+  <script src="js/gameplay/road-rage.js?v=12.10.0"></script>
+  <script src="js/gameplay/patrol.js?v=12.10.0"></script>
+  <script src="js/gameplay/quests.js?v=12.10.0"></script>
+  <script src="js/gameplay/shop-scenes.js?v=12.10.0"></script>
+  <script src="js/gameplay/garage.js?v=12.10.0"></script>
+  <script src="js/gameplay/lesson.js?v=12.10.0"></script>
+  <script src="js/gameplay/cabride.js?v=12.10.0"></script>
+  <script src="js/gameplay/drift.js?v=12.10.0"></script>
+  <script src="js/gameplay/penalty.js?v=12.10.0"></script>
+  <script src="js/gameplay/speech-lines.js?v=12.10.0"></script>
+  <script src="js/gameplay/speech.js?v=12.10.0"></script>
+  <script src="js/gameplay/street-life.js?v=12.10.0"></script>
+  <script src="js/interface/overlay.js?v=12.10.0"></script>
+  <script src="js/interface/phone-wallet.js?v=12.10.0"></script>
+  <script src="js/interface/phone-apps.js?v=12.10.0"></script>
+  <script src="js/interface/phone.js?v=12.10.0"></script>
+  <script src="js/interface/cutscene.js?v=12.10.0"></script>
+  <script src="js/interface/touch.js?v=12.10.0"></script>
+  <script src="js/interface/touch-layout.js?v=12.10.0"></script>
+  <script type="module">window.loadFrostVault = () => import('/wallet/vault.js'); window.loadWaterCheck = () => import('/wallet/water-check.js'); window.loadFrostAssets = () => import('/wallet/assets.js'); window.loadLofiVip = () => import('/wallet/lofi-vip.js');</script>
+  <script src="js/main.js?v=12.10.0"></script>
+  <script src="js/game-combat.js?v=12.10.0"></script>
+</body>
+</html>
