@@ -1,0 +1,14 @@
+{
+  "idle": "yeti_idle.glb",
+  "walk": "",
+  "pistol_walk": "yeti_aim_walk.glb",
+  "run": "",
+  "jump": "yeti_jump.glb",
+  "box_idle": "",
+  "jab": "",
+  "cross": "",
+  "hook": "yeti_hook.glb",
+  "stretch": "yeti_stretch.glb",
+  "hit": "yeti_hit.glb",
+  "death": "yeti_ko.glb"
+}
