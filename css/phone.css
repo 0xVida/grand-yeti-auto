@@ -1,0 +1,363 @@
+/* YETI PHONE Three inks: night (#0a1220), paper (#e6f1f9) and ice blue (#7dd3fc). Red is only for trouble. Flat, square, printed: like the city's own signs. */
+@font-face { font-family: "Barlow Condensed"; font-weight: 600; src: url("../assets/fonts/barlow-condensed-600.woff2") format("woff2"); font-display: swap; }
+@font-face { font-family: "Barlow Condensed"; font-weight: 700; src: url("../assets/fonts/barlow-condensed-700.woff2") format("woff2"); font-display: swap; }
+
+#fc-phone {
+  --ink: #0a1220;
+  --ink-2: #13213a;
+  --rule: rgba(214, 233, 247, 0.16);
+  --paper: #e6f1f9;
+  --dim: #8fa5ba;
+  --cab: #7dd3fc;
+  --alarm: #e2574c;
+  position: fixed; right: 26px; bottom: 24px; z-index: 25;
+  width: 322px; height: 588px; padding: 10px;
+  border-radius: 26px;
+  background: #1a2536;
+  box-shadow: 0 0 0 2px #05080b, 0 22px 50px rgba(0, 0, 0, 0.6);
+  color: var(--paper);
+  font-family: "Barlow Condensed", "Arial Narrow", Arial, sans-serif;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  text-shadow: none;
+  pointer-events: auto;
+  animation: fc-phone-rise 0.18s ease-out;
+}
+#fc-phone[hidden] { display: none; }
+@keyframes fc-phone-rise { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
+#fc-phone button { font: inherit; letter-spacing: inherit; color: inherit; cursor: pointer; touch-action: manipulation; }
+#fc-phone button:focus-visible { outline: 3px solid var(--cab); outline-offset: -3px; }
+
+.fc-phone-screen { position: relative; width: 100%; height: 100%; border-radius: 17px; overflow: hidden; display: flex; flex-direction: column; background: var(--ink); }
+
+.fc-phone-statusbar { position: relative; z-index: 3; flex: none; display: flex; align-items: center; justify-content: space-between; height: 30px; padding: 4px 14px 0; font-size: 15px; }
+#fc-phone-time { font-variant-numeric: tabular-nums; }
+.fc-phone-indicators { display: flex; align-items: center; gap: 9px; }
+.fc-sig-bars { display: flex; align-items: flex-end; gap: 2px; }
+.fc-sig-bars i { width: 3px; background: var(--paper); }
+.fc-sig-bars i:nth-child(1) { height: 4px; } .fc-sig-bars i:nth-child(2) { height: 7px; } .fc-sig-bars i:nth-child(3) { height: 10px; } .fc-sig-bars i:nth-child(4) { height: 13px; opacity: 0.35; }
+.fc-batt { width: 22px; height: 11px; padding: 2px; border: 1.5px solid var(--paper); }
+.fc-batt i { display: block; width: 70%; height: 100%; background: var(--paper); }
+
+.fc-phone-dialer { position: absolute; z-index: 12; left: 0; right: 0; top: 30px; display: flex; align-items: center; gap: 10px; padding: 11px 16px; background: var(--cab); color: var(--ink); font-size: 18px; font-weight: 700; }
+.fc-phone-dialer[hidden] { display: none; }
+.fc-dialer-dot { width: 9px; height: 9px; background: var(--ink); animation: fc-ring 0.5s steps(2) infinite; }
+@keyframes fc-ring { 50% { opacity: 0; } }
+
+.fc-phone-viewport { position: relative; flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+.fc-phone-view { display: none; flex-direction: column; flex: 1 1 auto; min-height: 0; }
+.fc-phone-view[data-active="true"] { display: flex; }
+
+/* ---- home */
+.fc-phone-view[data-screen="home"] { position: static; }
+.fc-phone-view[data-screen="home"]::before {
+  content: ""; position: absolute; inset: -30px 0 0; z-index: 0;
+  background: linear-gradient(rgba(10, 18, 32, 0.12), rgba(10, 18, 32, 0.2) 24%, #0a1220 50%), var(--wall, url("../assets/ui/phone/wallpaper.jpg")) 50% 0 / auto 54% no-repeat;
+}
+.fc-home-clock { position: relative; z-index: 1; padding: 22px 16px 0; }
+#fc-phone-home-time { font-size: 74px; font-weight: 700; line-height: 0.86; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; text-shadow: 0 2px 0 rgba(10, 18, 32, 0.55); }
+#fc-phone-home-meta { margin-top: 8px; font-size: 16px; text-shadow: 0 1px 2px rgba(10, 18, 32, 0.8); }
+.fc-phone-cash-pill { position: relative; z-index: 1; padding: 2px 16px 12px; font-size: 16px; text-shadow: 0 1px 2px rgba(10, 18, 32, 0.8); }
+.fc-cash-label { display: none; }
+#fc-phone-cash { font-weight: 700; font-size: 21px; color: var(--cab); font-variant-numeric: tabular-nums; }
+
+.fc-app-grid { position: relative; z-index: 1; flex: 1; display: grid; grid-template-columns: repeat(4, 1fr); grid-auto-rows: 1fr; gap: 4px; padding: 0 8px 8px; min-height: 0; }
+.fc-app-tile { position: relative; display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-start; min-width: 0; padding: 7px 8px; border: none; border-radius: 3px; background: #1a2a42 50% / cover; text-align: left; overflow: hidden; }
+.fc-app-tile:nth-child(-n+2) { grid-column: span 2; }
+.fc-app-tile:nth-child(3), .fc-app-tile:nth-child(n+12) { grid-column: span 2; }
+.fc-app-icon { position: absolute; top: 8px; left: 8px; width: 30px; height: 30px; color: var(--paper); }
+.fc-app-icon svg, .fc-tape svg { display: block; width: 100%; height: 100%; fill: currentColor; }
+.fc-app-tile .ink { fill: #1a2a42; }
+/* Wide tiles: picture on the left, words beside it */
+.fc-app-tile:nth-child(-n+3), .fc-app-tile:nth-child(n+12) { justify-content: center; padding-left: 50px !important; }
+.fc-app-tile:nth-child(-n+3) .fc-app-icon, .fc-app-tile:nth-child(n+12) .fc-app-icon { top: 50%; transform: translateY(-50%); }
+.fc-app-name { font-size: 16px; line-height: 1.05; }
+.fc-app-live { display: none; max-width: 100%; margin-top: 2px; font-size: 14px; line-height: 1.1; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fc-app-tile:nth-child(-n+3) .fc-app-live:not(:empty), .fc-app-tile:nth-child(n+12) .fc-app-live:not(:empty) { display: block; }
+.fc-app-tile[data-app="cab"] { background-color: var(--cab); color: var(--ink) !important; }
+.fc-app-tile[data-app="cab"] .fc-app-icon { color: var(--ink); }
+.fc-app-tile[data-app="cab"] .ink { fill: var(--cab); }
+.fc-app-tile[data-app="jobs"] { background-color: var(--paper); color: var(--ink) !important; }
+.fc-app-tile[data-app="jobs"] .fc-app-icon { color: var(--ink); }
+.fc-app-tile[data-app="jobs"] .ink { fill: var(--paper); }
+.fc-app-tile[data-app="jobs"] .fc-app-live { color: #40566b; }
+.fc-app-tile.is-hot::after { content: ""; position: absolute; top: 9px; right: 9px; width: 11px; height: 11px; background: var(--alarm); }
+.fc-app-tile.is-hot .fc-app-live { color: inherit; }
+.fc-app-tile:active { filter: brightness(1.25); }
+@media (hover: hover) { .fc-app-tile:hover { filter: brightness(1.14); } }
+
+/* ---- inside an app */
+.fc-app-nav { flex: none; display: flex; align-items: center; gap: 12px; padding: 4px 12px 9px 8px; border-bottom: 2px solid var(--paper); }
+.fc-app-back { min-height: 34px; padding: 0 10px 2px; border: none; background: none; font-size: 17px; color: var(--dim) !important; }
+.fc-app-title { order: -1; flex: 1; padding-left: 8px; font-size: 27px; font-weight: 700; line-height: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fc-app-spacer { display: none; }
+.fc-phone-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; scrollbar-width: thin; scrollbar-color: var(--dim) transparent; }
+.fc-app-pad { display: flex; flex-direction: column; gap: 12px; padding: 14px 16px 18px; }
+.fc-app-pad > * { flex-shrink: 0; }
+.fc-ios-section-label { display: none; }
+.fc-ios-footnote { font-size: 15px; line-height: 1.3; color: var(--dim); }
+
+.fc-primary-cta, .fc-danger-cta { min-height: 46px; padding: 0 14px; border: none; border-radius: 3px; background: var(--cab); color: var(--ink) !important; font-size: 19px !important; font-weight: 700 !important; }
+.fc-danger-cta { background: none; box-shadow: inset 0 0 0 2px var(--alarm); color: var(--alarm) !important; }
+.fc-primary-cta[hidden], .fc-danger-cta[hidden] { display: none; }
+.fc-mini-btn { min-height: 38px; padding: 0 14px; border: none; border-radius: 3px; background: var(--paper); color: var(--ink) !important; font-size: 16px !important; font-weight: 700 !important; }
+.fc-mini-btn.is-on { background: none; box-shadow: inset 0 0 0 2px var(--paper); color: var(--paper) !important; }
+.fc-mini-btn.is-cab { background: var(--cab); }
+
+/* rows with a line between them */
+.fc-card-list, .fc-stat-card { display: flex; flex-direction: column; margin: 0 -16px; }
+.fc-action-card, .fc-stat-row, .fc-set-row, .fc-job, .fc-call-row, .fc-msg-item, .fc-place, .fc-station {
+  display: flex; align-items: center; gap: 12px; width: 100%; padding: 11px 16px; border: none; border-bottom: 1px solid var(--rule); background: none; text-align: left; box-sizing: border-box;
+}
+.fc-card-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.fc-card-info b { font-size: 19px; font-weight: 700; line-height: 1.1; }
+.fc-card-info span { font-size: 15px; line-height: 1.2; color: var(--dim); }
+.fc-price-chip { font-style: normal; font-size: 20px; font-weight: 700; color: var(--cab); font-variant-numeric: tabular-nums; }
+.fc-action-card:active { background: var(--ink-2); }
+
+/* calls and messages */
+.fc-face { display: block; flex: none; width: 46px; height: 46px; border-radius: 3px; object-fit: cover; background: #22334b; font-size: 17px; line-height: 46px; text-align: center; }
+.fc-seg-tabs { flex: none; display: flex; border-bottom: 1px solid var(--rule); }
+.fc-seg-btn { flex: 1; min-height: 42px; border: none; background: none; font-size: 17px !important; color: var(--dim) !important; }
+.fc-seg-btn[data-active="true"] { color: var(--paper) !important; box-shadow: inset 0 -4px 0 var(--cab); }
+.fc-call-pane { display: none; }
+.fc-call-pane[data-active="true"] { display: block; }
+.fc-call-dir { flex: none; width: 48px; font-size: 14px; color: var(--dim); }
+.fc-call-dir.is-missed { color: var(--alarm); }
+.fc-call-meta, .fc-msg-body { flex: 1; min-width: 0; }
+.fc-call-name, .fc-msg-sender { font-size: 19px; font-weight: 700; line-height: 1.15; }
+.fc-call-name.is-missed { color: var(--alarm); }
+.fc-call-sub, .fc-msg-preview { font-size: 15px; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fc-call-time { font-size: 14px; color: var(--dim); font-variant-numeric: tabular-nums; }
+.fc-call-btn { min-height: 38px; padding: 0 16px; border: none; border-radius: 3px; background: var(--paper); color: var(--ink) !important; font-size: 16px !important; font-weight: 700 !important; }
+.fc-msg-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.fc-msg-dot { order: 3; flex: none; width: 10px; height: 10px; background: var(--alarm); }
+.fc-msg-dot.is-read { display: none; }
+.fc-msg-thread { display: flex; flex-direction: column; gap: 9px; padding: 16px; }
+.fc-msg-thread[hidden], #fc-msg-inbox[hidden] { display: none; }
+.fc-bubble { max-width: 82%; padding: 9px 12px 7px; font-size: 17px; line-height: 1.28; border-radius: 3px; }
+.fc-bubble.is-in { align-self: flex-start; background: #1e2f47; }
+.fc-bubble.is-out { align-self: flex-end; background: var(--paper); color: var(--ink); }
+.fc-bubble-time { display: block; margin-top: 3px; font-size: 13px; opacity: 0.6; }
+
+/* maps */
+#fc-app-maps { padding: 0; gap: 0; }
+.fc-city { display: block; width: 100%; aspect-ratio: 1.25; object-fit: cover; background: #0d182a; cursor: pointer; }
+.fc-place-list { display: flex; flex-direction: column; }
+.fc-place { flex-wrap: wrap; cursor: pointer; }
+.fc-place > em { font-style: normal; font-size: 16px; color: var(--dim); font-variant-numeric: tabular-nums; }
+.fc-place.is-open { background: var(--ink-2); box-shadow: inset 5px 0 0 var(--cab); }
+.fc-place-do { display: flex; gap: 8px; width: 100%; }
+.fc-place-do button { flex: 1; }
+
+/* missions */
+.fc-job-tip { font-size: 18px; line-height: 1.3; }
+.fc-job > b { flex: none; width: 26px; font-size: 30px; font-weight: 700; line-height: 1; color: var(--dim); }
+.fc-job > em { font-style: normal; font-size: 17px; color: var(--dim); }
+.fc-job.is-now > b, .fc-job.is-now > em { color: var(--cab); }
+.fc-job.is-done .fc-card-info > b { text-decoration: line-through; text-decoration-thickness: 2px; }
+.fc-job.is-later { opacity: 0.5; }
+
+/* music */
+#fc-app-music { padding: 0 0 16px; gap: 0; }
+#fc-app-music .fc-ios-footnote { padding: 12px 16px 0; }
+.fc-tape { flex: none; width: 44px; height: 36px; color: var(--paper); }
+.fc-tape .ink { fill: var(--ink); }
+.fc-tape.is-off { box-shadow: inset 0 0 0 2px var(--rule); }
+.fc-station.is-on { background: var(--paper); color: var(--ink) !important; }
+.fc-station.is-on .fc-card-info span { color: #40566b; }
+.fc-station.is-on .fc-tape { color: var(--ink); }
+.fc-station.is-on .fc-tape .ink { fill: var(--paper); }
+.fc-eq { font-size: 15px; font-weight: 700; color: #b2372d; }
+
+/* settings and stats */
+.fc-set-row { justify-content: space-between; font-size: 18px; }
+.fc-set-seg { display: flex; box-shadow: inset 0 0 0 1px var(--rule); border-radius: 3px; overflow: hidden; }
+.fc-set-seg button { min-height: 38px; padding: 0 11px; border: none; background: none; font-size: 16px !important; color: var(--dim) !important; }
+.fc-set-seg button.is-on { background: var(--paper); color: var(--ink) !important; font-weight: 700 !important; }
+.fc-stat-row { justify-content: space-between; font-size: 18px; }
+.fc-stat-row span, .fc-stat-bar-head span { color: var(--dim); }
+.fc-stat-row b { font-weight: 700; text-align: right; }
+.fc-txt-green, .fc-txt-amber { color: var(--cab); }
+.fc-stat-bars { gap: 14px; padding: 4px 16px 14px; border-bottom: 1px solid var(--rule); }
+.fc-stat-bar-head { display: flex; justify-content: space-between; font-size: 18px; }
+.fc-stat-track { height: 12px; margin-top: 5px; background: #1e2f47; }
+.fc-stat-fill { height: 100%; background: var(--paper); }
+.fc-stat-stars { display: flex; gap: 8px; font-size: 26px; color: #2c405c; }
+.fc-stat-stars .is-lit { color: var(--alarm); }
+
+/* photos */
+.fc-cam-row { display: flex; gap: 8px; }
+.fc-cam-row button { flex: 1; }
+.fc-cam-row button + button { background: var(--paper); }
+.fc-shots { display: grid; grid-template-columns: repeat(2, 1fr); gap: 4px; }
+.fc-shots button { padding: 0; border: none; background: none; }
+.fc-shots img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
+
+#fc-phone-homebar { flex: none; height: 20px; border: none; background: none; }
+#fc-phone-homebar span { display: block; width: 96px; height: 4px; margin: 0 auto; background: var(--dim); }
+.fc-phone-x { position: absolute; right: 10px; top: 10px; z-index: 14; width: 46px; height: 34px; border: none; border-radius: 0 17px 0 3px; background: var(--ink); font-size: 27px !important; line-height: 30px !important; }
+.fc-phone-statusbar { padding-right: 56px; }
+#fc-phone-shade { position: fixed; inset: 0; z-index: 24; background: rgba(5, 8, 11, 0.6); pointer-events: auto; }
+#fc-phone-shade[hidden] { display: none; }
+
+/* ---- camera viewfinder */
+#fc-finder { position: fixed; inset: 0; z-index: 40; touch-action: none; cursor: move; }
+#fc-finder[hidden] { display: none; }
+.fc-finder-frame { position: absolute; inset: 7% 9%; pointer-events: none; }
+.fc-finder-frame i { position: absolute; width: 26px; height: 26px; border: 3px solid #e6f1f9; }
+.fc-finder-frame i:nth-child(1) { left: 0; top: 0; border-right: 0; border-bottom: 0; }
+.fc-finder-frame i:nth-child(2) { right: 0; top: 0; border-left: 0; border-bottom: 0; }
+.fc-finder-frame i:nth-child(3) { left: 0; bottom: 0; border-right: 0; border-top: 0; }
+.fc-finder-frame i:nth-child(4) { right: 0; bottom: 0; border-left: 0; border-top: 0; }
+.fc-finder-bar { position: absolute; right: max(18px, env(safe-area-inset-right)); top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; align-items: center; gap: 20px; }
+.fc-finder-bar button { min-width: 66px; min-height: 44px; border: none; border-radius: 3px; background: #0a1220; color: #e6f1f9; font: 700 18px/1 "Barlow Condensed", "Arial Narrow", Arial, sans-serif; cursor: pointer; }
+.fc-finder-bar button[data-f="shoot"] { width: 70px; height: 70px; border-radius: 50%; background: #e6f1f9; border: 6px solid #0a1220; }
+#fc-finder.is-flash::after { content: ""; position: absolute; inset: 0; background: #fff; pointer-events: none; animation: fc-flash 0.3s ease-out forwards; }
+@keyframes fc-flash { from { opacity: 0.9; } to { opacity: 0; } }
+body.is-snapping #fc-hud, body.is-snapping #fc-touch { visibility: hidden; }
+
+/* ---- cab ride */
+.fc-ride { position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; background: #7dd3fc; color: #0a1220; opacity: 0; transition: opacity 0.45s ease; font-family: "Barlow Condensed", "Arial Narrow", Arial, sans-serif; }
+.fc-ride.is-in { opacity: 1; }
+.fc-ride b { font-size: 46px; font-weight: 700; line-height: 1; }
+.fc-ride span { font-size: 20px; font-weight: 600; }
+
+/* ---- on a real phone it lies on its side and fills the screen */
+body.is-mobile #fc-phone {
+  left: 50%; top: 50%; right: auto; bottom: auto;
+  width: min(780px, calc(100vw - 20px - env(safe-area-inset-left) - env(safe-area-inset-right)));
+  height: min(440px, calc(100dvh - 14px));
+  padding: 7px; border-radius: 24px;
+  transform: translate(-50%, -50%);
+  animation: fc-phone-turn 0.18s ease-out;
+}
+@keyframes fc-phone-turn { from { opacity: 0; transform: translate(-50%, -45%); } to { opacity: 1; transform: translate(-50%, -50%); } }
+body.is-mobile .fc-phone-screen { border-radius: 18px; }
+body.is-mobile .fc-phone-x { right: 7px; top: 7px; width: 56px; height: 44px; border-radius: 0 18px 0 3px; line-height: 38px !important; }
+body.is-mobile .fc-phone-statusbar { padding: 4px 68px 0 18px; justify-content: flex-start; gap: 16px; }
+body.is-mobile #fc-phone-homebar { height: 15px; }
+
+body.is-mobile .fc-phone-view[data-screen="home"][data-active="true"] { display: grid; grid-template-columns: 33% 1fr; grid-template-rows: 1fr auto auto; }
+body.is-mobile .fc-phone-view[data-screen="home"]::before { inset: -30px 0 -15px; background: linear-gradient(90deg, rgba(10, 18, 32, 0.05), rgba(10, 18, 32, 0.35) 33%, #0a1220 62%), linear-gradient(rgba(10, 18, 32, 0) 40%, rgba(10, 18, 32, 0.75)), var(--wall, url("../assets/ui/phone/wallpaper.jpg")) 0 50% / auto 100% no-repeat #0a1220; }
+body.is-mobile .fc-home-clock { grid-area: 2 / 1; padding: 0 0 0 20px; }
+body.is-mobile .fc-phone-cash-pill { grid-area: 3 / 1; padding: 4px 0 16px 20px; }
+body.is-mobile #fc-phone-home-time { font-size: clamp(56px, 19vh, 80px); }
+body.is-mobile .fc-app-grid { grid-area: 1 / 2 / 4 / 3; gap: 5px; padding: 14px 12px 6px 0; }
+body.is-mobile .fc-app-tile {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 6px 8px;
+}
+body.is-mobile .fc-app-icon {
+  position: static;
+  flex: none;
+  width: clamp(18px, 5.8vh, 26px);
+  height: clamp(18px, 5.8vh, 26px);
+}
+body.is-mobile .fc-app-name {
+  font-size: clamp(12px, 3.6vh, 15px);
+  line-height: 1.05;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+body.is-mobile .fc-app-tile:nth-child(-n+3),
+body.is-mobile .fc-app-tile:nth-child(n+12) {
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 10px;
+  padding: 6px 10px !important;
+}
+body.is-mobile .fc-app-tile:nth-child(-n+3) .fc-app-icon,
+body.is-mobile .fc-app-tile:nth-child(n+12) .fc-app-icon {
+  width: clamp(20px, 6.4vh, 28px);
+  height: clamp(20px, 6.4vh, 28px);
+}
+
+body.is-mobile .fc-app-nav { padding: 0 70px 7px 10px; margin-top: -8px; }
+body.is-mobile .fc-app-back { min-height: 42px; padding: 0 18px 2px; border-radius: 3px; background: #1e2f47; color: var(--paper) !important; }
+body.is-mobile .fc-app-title { font-size: 28px; }
+body.is-mobile .fc-app-nav + .fc-app-pad { padding-top: 12px; }
+body.is-mobile [data-screen="rides"] .fc-card-list, body.is-mobile [data-screen="supply"] .fc-card-list { display: grid; grid-template-columns: 1fr 1fr; }
+body.is-mobile .fc-mini-btn, body.is-mobile .fc-set-seg button, body.is-mobile .fc-call-btn { min-height: 44px; }
+body.is-mobile .fc-set-seg button { padding: 0 16px; }
+body.is-mobile #fc-app-maps { display: grid; grid-template-columns: 44% 1fr; overflow: hidden; height: 100%; }
+body.is-mobile .fc-city { height: 100%; aspect-ratio: auto; min-height: 0; }
+body.is-mobile .fc-place-list { overflow-y: auto; min-height: 0; }
+body.is-mobile #fc-app-jobs { display: grid; grid-template-columns: 40% 1fr; align-content: start; gap: 12px 20px; }
+body.is-mobile #fc-app-jobs .fc-jobs { grid-area: 1 / 2 / 9 / 3; margin: -12px -16px 0 0; border-left: 1px solid var(--rule); }
+body.is-mobile .fc-shots { grid-template-columns: repeat(4, 1fr); }
+body.is-mobile #fc-app-camera .fc-cam-row { max-width: 420px; }
+body.is-mobile [data-screen="stats"] .fc-app-pad { display: grid; grid-template-columns: 1fr 1fr; gap: 0 20px; }
+body.is-mobile [data-screen="stats"] .fc-stat-card { margin: 0; }
+body.is-mobile .fc-phone-dialer { top: 0; height: 44px; }
+body.is-mobile.is-phoning #fc-touch, body.is-mobile.is-phoning #fc-help, body.is-mobile.is-phoning #fc-interact { visibility: hidden; }
+
+/* ---- wallet: its SUI is not Lofi's cash, so its numbers are paper white on ice, never cab blue on night */
+.fc-app-tile[data-app="wallet"] { background-color: #2563a8; }
+.fc-app-tile[data-app="wallet"] .ink { fill: #2563a8; }
+.fc-w-top { margin: -14px -16px 0; padding: 14px 16px 12px; background: #2563a8; }
+.fc-w-top span { font-size: 15px; }
+.fc-w-top b { display: flex; align-items: baseline; gap: 8px; font-size: 54px; line-height: 1; font-weight: 700; font-variant-numeric: tabular-nums; }
+.fc-w-top i { font-style: normal; font-size: 22px; }
+.fc-w-row { display: flex; gap: 8px; }
+.fc-w-row > button { flex: 1; min-height: 46px; }
+.fc-w-wide { min-height: 46px; font-size: 19px !important; }
+.fc-w-free { display: grid; place-items: center; text-decoration: none; }
+.fc-w-link { align-self: flex-start; min-height: 40px; padding: 0; border: none; background: none; font-size: 16px !important; color: var(--dim) !important; text-decoration: underline; text-underline-offset: 3px; }
+.fc-w-qr { align-self: center; width: 172px !important; height: 172px !important; border-radius: 3px; }
+.fc-w-address { font: 500 13px/1.35 ui-monospace, Menlo, monospace; letter-spacing: 0; overflow-wrap: anywhere; user-select: text; -webkit-user-select: text; }
+.fc-w-field { display: flex; flex-direction: column; gap: 5px; font-size: 16px; color: var(--dim); }
+.fc-w-field input { width: 100%; min-height: 46px; box-sizing: border-box; padding: 0 12px; border: 2px solid var(--paper); border-radius: 3px; background: var(--ink-2); color: var(--paper); font: 600 20px "Barlow Condensed", "Arial Narrow", Arial, sans-serif; user-select: text; -webkit-user-select: text; }
+.fc-w-field input:focus { outline: 3px solid var(--cab); outline-offset: 0; }
+.fc-w-good { font-size: 17px; color: #7ee2a8; }
+.fc-w-bad { font-size: 17px; line-height: 1.25; color: #ff9187; }
+.fc-w-txlink { color: #93e2ff; text-decoration: underline; text-underline-offset: 2px; }
+.fc-w-tabs { display: flex; gap: 6px; margin-bottom: 4px; }
+.fc-w-tab { flex: 1; min-height: 36px; border: 1px solid rgba(255,255,255,0.22); border-radius: 3px; background: rgba(255,255,255,0.06); color: var(--dim); font: 700 15px "Barlow Condensed", "Arial Narrow", Arial, sans-serif; letter-spacing: 0.03em; cursor: pointer; }
+.fc-w-tab.is-on { background: #2563a8; border-color: #7dd3fc; color: #fff; }
+.fc-w-top-assets { margin: 0 -16px 0; background: #144e7a; }
+.fc-w-top-vip { margin: 0 -16px 0; background: #0d5e6e; }
+.fc-w-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.fc-w-cell { display: flex; flex-direction: column; align-items: center; padding: 8px 4px; border-radius: 3px; background: rgba(255,255,255,0.07); }
+.fc-w-cell b { font-size: 24px; line-height: 1; color: #fff; font-variant-numeric: tabular-nums; }
+.fc-w-cell span { font-size: 13px; color: var(--dim); text-transform: uppercase; letter-spacing: 0.04em; }
+.fc-w-queue { padding: 10px 12px; border-radius: 3px; background: rgba(255,255,255,0.05); border: 1px solid rgba(125,211,252,0.2); }
+.fc-w-qhead { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px; font-size: 15px; font-weight: 700; color: #e2f4ff; }
+.fc-w-qhead em { font-style: normal; font-size: 13px; color: #7dd3fc; }
+.fc-w-list { margin: 0; padding: 0 0 0 16px; display: flex; flex-direction: column; gap: 3px; font-size: 14px; line-height: 1.25; color: #d8e9f5; }
+#fc-app-wallet button:disabled { opacity: .55; }
+
+/* ---- the board at Lofi Water (js/city/lofi-water.js): enamel white and tank blue, like the tower */
+#fc-water { position: fixed; left: 22px; top: 50%; transform: translateY(-50%); z-index: 95; width: 400px; max-height: calc(100dvh - 24px); display: flex; flex-direction: column; background: #f3f8fc; color: #10253a; border-radius: 4px; overflow: hidden; font: 600 17px/1.3 "Barlow Condensed", "Arial Narrow", Arial, sans-serif; letter-spacing: 0.01em; text-shadow: none; pointer-events: auto; }
+#fc-water header { flex: none; display: flex; align-items: center; justify-content: space-between; padding: 8px 6px 8px 20px; background: #1b6fc0; color: #fff; }
+#fc-water header b { font-size: 34px; line-height: 1; font-weight: 700; }
+#fc-water button { font: inherit; cursor: pointer; touch-action: manipulation; border: none; border-radius: 3px; min-height: 44px; }
+#fc-water header button { width: 44px; background: none; color: #fff; font-size: 30px; line-height: 1; }
+#fc-water button:focus-visible, #fc-water input:focus-visible { outline: 3px solid #ffb02e; outline-offset: 1px; }
+.fc-water-in { overflow-y: auto; padding: 14px 20px 16px; }
+#fc-water p, #fc-water ol { margin: 0; }
+#fc-water .fc-water-lead { font-size: 20px; line-height: 1.2; font-weight: 700; }
+#fc-water ol { padding: 0; list-style: none; counter-reset: step; }
+#fc-water li { position: relative; display: grid; gap: 8px; padding: 14px 0 0 34px; counter-increment: step; }
+#fc-water li::before { content: counter(step); position: absolute; left: 0; top: 10px; font-size: 30px; line-height: 1; font-weight: 700; color: #1b6fc0; }
+#fc-water code { padding: 9px 10px; background: #dceaf6; border-radius: 3px; font: 500 12.5px/1.4 ui-monospace, Menlo, monospace; letter-spacing: 0; overflow-wrap: anywhere; user-select: text; -webkit-user-select: text; }
+#fc-water li button { background: #10253a; color: #fff; font-size: 18px; font-weight: 700; }
+#fc-water li [data-w="check"] { background: #1b6fc0; }
+#fc-water button:disabled { opacity: 0.6; }
+#fc-water input { min-height: 44px; min-width: 0; box-sizing: border-box; padding: 0 10px; border: 2px solid #10253a; border-radius: 3px; background: #fff; color: #10253a; font: 600 17px "Barlow Condensed", "Arial Narrow", Arial, sans-serif; user-select: text; -webkit-user-select: text; }
+#fc-water [data-w="say"] { padding-top: 12px; font-weight: 700; }
+#fc-water [data-w="say"]:empty { display: none; }
+#fc-water .is-good { color: #0d6b42; }
+#fc-water .is-bad { color: #b3261e; }
+#fc-water .fc-water-small { padding-top: 10px; font-size: 15px; color: #4a6075; }
+body.is-mobile #fc-water { top: max(8px, env(safe-area-inset-top)); left: max(10px, env(safe-area-inset-left)); transform: none; width: min(420px, 60vw); max-height: calc(100dvh - 16px); font-size: 16px; }
+body.is-mobile #fc-water header b { font-size: 24px; }
+body.is-mobile .fc-water-in { padding: 8px 14px 12px; }
+body.is-mobile #fc-water .fc-water-lead { font-size: 17px; }
