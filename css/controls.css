@@ -1,0 +1,131 @@
+/* CONTROLS TABLE (main screen + pause menu) and the TOUCH BUTTON EDITOR */
+#fc-home-controls .fc-hc-box { width: min(860px, 94vw); }
+
+.fc-ctl { font-family: "Barlow Condensed", var(--fc-serif); color: var(--fc-cream); text-align: left; }
+.fc-ctl button { font: inherit; color: inherit; background: none; border: none; border-radius: 0; cursor: pointer; }
+.fc-ctl button:focus-visible, .is-pad button:focus, .is-pad input:focus { outline: 3px solid #ffffff; outline-offset: 2px; }
+
+.fc-ctl-tabs { display: flex; gap: 6px; margin-bottom: 10px; font-size: 19px; font-weight: 700; }
+.fc-ctl-tabs button { padding: 6px 16px; }
+.fc-ctl-tabs button.is-on { background: #7dd3fc; color: #06121f; transform: skewX(-6deg); }
+.fc-ctl-tabs .fc-ctl-reset { margin-left: auto; color: #9fb7cb; text-decoration: underline; text-underline-offset: 4px; }
+
+.fc-ctl-table { max-height: min(46vh, 430px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #5ab6e6 transparent; }
+.fc-ctl table { width: 100%; border-collapse: collapse; font-size: 18px; font-weight: 600; table-layout: fixed; }
+.fc-ctl thead th { position: sticky; top: 0; z-index: 1; padding: 4px 10px 6px; background: #0b1d30; font-size: 21px; font-weight: 700; text-align: left; color: #7dd3fc; }
+.fc-ctl thead th:first-child { width: 31%; }
+.fc-ctl tbody th { padding: 0 10px 0 0; font-weight: 600; text-align: left; white-space: nowrap; }
+.fc-ctl tbody tr { border-top: 1px solid rgba(125, 211, 252, 0.14); }
+.fc-ctl td { padding: 0; }
+.fc-ctl td button { display: block; width: 100%; min-height: 31px; padding: 0 10px; text-align: left; white-space: nowrap; color: #ffffff; }
+.fc-ctl td button.is-empty { color: #5d7690; }
+.fc-ctl td button:hover { background: rgba(125, 211, 252, 0.2); }
+.fc-ctl td button.is-waiting { background: #7dd3fc; color: #06121f; }
+.fc-ctl td.is-off { padding: 0 10px; color: #5d7690; }
+.fc-ctl-note { min-height: 22px; margin-top: 10px; font-size: 17px; font-weight: 600; color: #a9c2d6; }
+
+.fc-ctl .fc-ctl-move { display: block; width: 100%; min-height: 54px; background: #7dd3fc; color: #06121f; font-size: 24px; font-weight: 700; }
+.fc-ctl-touch { display: grid; grid-template-columns: 1fr 1fr; gap: 0 34px; margin-top: 10px; font-size: 17px; }
+.fc-ctl-touch div { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-top: 1px solid rgba(125, 211, 252, 0.14); }
+.fc-ctl-touch b { font-weight: 600; color: #a9d8f2; text-align: right; }
+
+#fc-pane-controls .fc-toggle-wrap { margin-top: 10px; }
+body.is-mobile .fc-ctl-table { max-height: 46dvh; }
+body.is-mobile .fc-ctl td button { min-height: 40px; }
+
+/* ---------------- moving the touch buttons ---------------- */
+#fc-layout-bar { display: none; }
+body.is-layout #fc-layout-bar {
+  position: fixed; z-index: 92; left: 50%; top: max(14px, env(safe-area-inset-top)); transform: translateX(-50%);
+  display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; background: #0a1220; box-shadow: 0 0 0 2px #7dd3fc;
+  font: 700 18px/1 "Barlow Condensed", sans-serif; color: #e6f1f9;
+}
+.fc-lay-row { display: flex; align-items: center; justify-content: center; gap: 6px; }
+.fc-lay-row i { flex: 1; min-width: 12px; }
+#fc-layout-bar button { min-width: 46px; min-height: 42px; padding: 0 14px; border: none; background: #1e2f47; color: inherit; font: inherit; }
+#fc-layout-bar button.is-on { background: #e6f1f9; color: #0a1220; }
+#fc-layout-bar button:disabled { opacity: 0.35; }
+#fc-layout-bar .fc-lay-save { flex: 1; background: #7dd3fc; color: #0a1220; }
+.fc-lay-name { min-width: 92px; text-align: center; }
+
+body.is-layout::after { content: ""; position: fixed; inset: 0; z-index: 90; background: rgba(6, 14, 26, 0.55); }
+body.is-layout #fc-pause, body.is-layout #fc-home-controls { visibility: hidden; }
+#fc-touch.is-editing { display: block !important; z-index: 91; }
+#fc-touch.is-editing .fc-tc-btn.fc-tc-hidden { display: flex !important; }
+#fc-touch.is-editing.is-driving .fc-tc-onfoot, #fc-touch.is-editing.is-driving .fc-tc-joy, #fc-touch.is-editing.is-onfoot .fc-tc-driving { display: none !important; }
+#fc-touch.is-editing .fc-tc-btn { transition: none; background: rgba(8, 16, 28, 0.72); }
+#fc-touch.is-editing .fc-tc-joy { pointer-events: auto; opacity: 1; }
+#fc-touch.is-editing .is-picked, #fc-touch.is-editing .is-picked .fc-tc-joy-ring { border-color: #7dd3fc; box-shadow: 0 0 0 3px #7dd3fc; }
+
+/* Riding in the back of a cab: only looking, the phone, and the two ride buttons */
+#fc-touch.is-rider .fc-tc-joy, #fc-touch.is-rider .fc-tc-cluster-right { display: none; }
+
+/* What Lofi, the shops and the cab driver say, for players with the sound off */
+#fc-caption {
+  position: fixed; z-index: 24; left: 50%; bottom: 13vh; transform: translateX(-50%); max-width: min(620px, 70vw); padding: 5px 14px;
+  background: rgba(6, 14, 26, 0.72); color: #ffffff; font: 600 21px/1.3 "Barlow Condensed", sans-serif; text-align: center;
+  opacity: 0; transition: opacity 0.2s; pointer-events: none;
+}
+#fc-caption.is-in { opacity: 1; }
+#fc-caption b { color: #7dd3fc; }
+body.is-mobile #fc-caption { bottom: max(10px, env(safe-area-inset-bottom)); font-size: 18px; max-width: 44vw; }
+body.is-mobile #fc-caption.is-up { bottom: 104px; }
+body.is-cutscene #fc-caption { z-index: 130; bottom: 4vh; background: none; }
+
+/* ---------------- drift contest ---------------- */
+#fc-drift {
+  position: fixed; z-index: 23; left: 50%; top: 14px; transform: translate(-50%, -140%); min-width: 270px; padding: 8px 16px 6px; background: rgba(8, 16, 30, 0.82);
+  color: #ffffff; font: 700 22px/1.1 "Barlow Condensed", sans-serif; text-align: center; transition: transform 0.25s; pointer-events: none;
+}
+#fc-drift.is-in { transform: translate(-50%, 0); }
+.fc-drift-row { display: flex; align-items: baseline; justify-content: space-between; gap: 18px; }
+.fc-drift-row span { min-width: 34px; text-align: left; font-size: 28px; color: #7dd3fc; }
+.fc-drift-row b { font-size: 40px; font-variant-numeric: tabular-nums; }
+.fc-drift-row em { min-width: 34px; font-style: normal; font-size: 28px; color: #ff7ab8; text-align: right; }
+#fc-drift i { display: block; height: 4px; margin: 4px 0; background: rgba(255, 255, 255, 0.2); }
+#fc-drift u { display: block; width: 0; height: 100%; background: #ff7ab8; }
+#fc-drift [data-d="chain"] { min-height: 26px; font-size: 24px; color: #ffc2de; }
+
+/* ---------------- penalties ---------------- */
+#fc-penalty { position: fixed; inset: 0; z-index: 19; display: none; pointer-events: none; font-family: "Barlow Condensed", sans-serif; }
+#fc-penalty.is-in { display: block; }
+#fc-penalty [data-p="marks"] { position: absolute; left: 50%; top: 18px; transform: translateX(-50%); display: flex; gap: 8px; padding: 8px 12px; background: rgba(8, 16, 30, 0.82); }
+#fc-penalty [data-p="marks"] i { width: 20px; height: 20px; border: 3px solid #8fa5ba; border-radius: 50%; }
+#fc-penalty .is-goal { background: #4ade80; border-color: #4ade80 !important; }
+#fc-penalty .is-miss { background: #e2574c; border-color: #e2574c !important; }
+#fc-penalty [data-p="word"] { position: absolute; left: 50%; top: 24%; transform: translateX(-50%) skewX(-6deg); font-size: clamp(48px, 10vh, 92px); font-weight: 700; color: #ffffff; text-shadow: 0 4px 0 #0a1220; }
+#fc-penalty [data-p="cross"] { position: absolute; width: 38px; height: 38px; margin: -19px 0 0 -19px; border: 3px solid #ffffff; border-radius: 50%; box-shadow: 0 0 0 2px rgba(10, 18, 32, 0.7), inset 0 0 0 2px rgba(10, 18, 32, 0.5); }
+#fc-penalty [data-p="power"] { position: absolute; left: 50%; bottom: 12vh; width: 240px; height: 14px; transform: translateX(-50%); background: rgba(8, 16, 30, 0.82); padding: 3px; }
+#fc-penalty u { display: block; width: 0; height: 100%; background: #7dd3fc; }
+#fc-penalty .is-wild u { background: #ff6a55; }
+
+/* One line of advice, while loading and in the pause menu */
+.fc-tip { margin: 0; font: 500 17px/1.35 'Barlow Condensed', 'Arial Narrow', sans-serif; color: #e6f1f9; }
+.fc-tip b { color: #7dd3fc; font-weight: 700; margin-right: 6px; }
+.fc-tip.is-new { animation: fc-tip-in .5s ease both; }
+@keyframes fc-tip-in { from { opacity: 0; } to { opacity: 1; } }
+#fc-load-tip { position: absolute; left: max(28px, env(safe-area-inset-left)); bottom: 78px; max-width: min(560px, 62vw); padding: 10px 16px; font-size: 20px; background: rgba(8, 14, 24, .78); }
+#fc-pause-tip { max-width: 720px; margin: 12px auto 0; text-align: center; }
+body.is-mobile #fc-pause-tip { font-size: 15px; margin-top: 6px; }
+@media (max-height: 480px) { #fc-load-tip { font-size: 16px; padding: 7px 12px; bottom: 56px; } }
+@media (prefers-reduced-motion: reduce) { .fc-tip.is-new { animation: none; } }
+#fc-pause:not([hidden]) ~ #fc-interact, body.is-paused #fc-interact, body.is-paused #fc-caption { visibility: hidden; }
+
+/* The first lesson: one thing at a time, under the radar on a computer, between the corners on a phone */
+#fc-lesson { position: fixed; top: 204px; left: 22px; z-index: 19; width: 360px; padding: 14px 16px 12px; background: rgba(8, 14, 24, .86); color: #e6f1f9; display: none; }
+#fc-lesson.is-in { display: block; }
+#fc-lesson > i { display: flex; gap: 5px; margin-bottom: 9px; }
+#fc-lesson s { flex: 1; height: 4px; background: #2b3b50; }
+#fc-lesson s.is-done { background: #4ade80; }
+#fc-lesson s.is-now { background: #7dd3fc; }
+#fc-lesson p { margin: 0; font: 500 18px/1.35 'Barlow Condensed', 'Arial Narrow', sans-serif; }
+#fc-lesson b { color: #7dd3fc; font-weight: 700; }
+#fc-lesson button { position: relative; margin-top: 10px; min-height: 30px; padding: 3px 10px; border: 1px solid #3b4f69; background: none; color: #b9cadb; font: 500 15px/1.2 'Barlow Condensed', 'Arial Narrow', sans-serif; pointer-events: auto; overflow: hidden; }
+#fc-lesson button u { position: absolute; inset: 0 auto 0 0; width: 0; background: rgba(125, 211, 252, .3); }
+#fc-lesson button span { position: relative; }
+body.is-paused #fc-lesson, body.is-cutscene #fc-lesson, body.is-phoning #fc-lesson { visibility: hidden; }
+#fc-lesson.is-in ~ #fc-help, body:has(#fc-lesson.is-in) #fc-help { display: none; }
+body.is-mobile #fc-lesson { top: max(10px, env(safe-area-inset-top)); left: calc(max(12px, env(safe-area-inset-left)) + 140px); right: calc(max(12px, env(safe-area-inset-right)) + 170px); width: auto; max-width: 420px; margin: 0 auto; padding: 8px 12px; }
+body.is-mobile #fc-lesson p { font-size: 15px; line-height: 1.25; }
+body.is-mobile #fc-lesson button { min-height: 34px; margin-top: 6px; }
+body:has(#fc-mapwrap.is-visible) #fc-lesson { visibility: hidden; }
