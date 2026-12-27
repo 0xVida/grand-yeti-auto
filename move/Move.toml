@@ -1,0 +1,6 @@
+[package]
+name = "frost_city"
+edition = "2024"
+
+[addresses]
+frost_city = "0x0"
