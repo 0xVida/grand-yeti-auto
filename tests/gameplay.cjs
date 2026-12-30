@@ -13,7 +13,7 @@ async function verifyGameplay() {
     snowmen: FrostProps.snowmen.length,
     unwanted: FrostProps.bribes.length
   })`);
-  assert(info.missions === 5, 'Expected 5 Frost City missions, got ' + info.missions);
+  assert(info.missions === 6, 'Expected 6 Frost City missions, got ' + info.missions);
   assert(info.heroCar === 'Glacier GT', 'Expected Glacier GT hero car, got ' + info.heroCar);
   assert(info.shops.includes('food') && info.shops.includes('spray') && info.shops.includes('guns') && info.shops.includes('clothes') && info.shops.includes('fuel') && info.shops.includes('spa'), 'Missing expected shops: ' + info.shops.join(','));
   assert(info.snowmen <= 8, 'Expected rare snowmen, got ' + info.snowmen);

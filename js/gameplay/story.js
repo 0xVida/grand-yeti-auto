@@ -307,7 +307,7 @@ const a = 0.25 + i * 0.55, r = i % 2 ? 0.09 : 0.165;
     },
 
     king(s) {
-      const o = Missions.list[4].giverPos();
+      const o = (Missions.list.find((m) => m.id === 'king') || Missions.list[Missions.list.length - 1]).giverPos();
       const gx = o.x + 1.2, gz = o.z + 16;
       s.frame(gx, World.groundAt(gx, gz), gz, 0);
       const viktor = s.actor('viktor', 5).at(...s.world(0.2, 0, 1.7), 0);
@@ -323,7 +323,7 @@ const a = 0.25 + i * 0.55, r = i % 2 ? 0.09 : 0.165;
     },
 
     ending(s) {
-      const o = Missions.list[4].giverPos();
+      const o = (Missions.list.find((m) => m.id === 'king') || Missions.list[Missions.list.length - 1]).giverPos();
       const gx = o.x + 1.2, gz = o.z + 16;
       s.frame(gx, World.groundAt(gx, gz), gz, 0);
       const viktor = s.actor('viktor', 5).at(...s.world(1.0, 0, 0.6), 0);

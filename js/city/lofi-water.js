@@ -60,26 +60,34 @@ const LofiWater = (() => {
           <header><b>GLACIER PLAZA WATER DRIVE</b><button type="button" data-w="close" aria-label="Close">×</button></header>
           <div class="fc-water-in">
             <p class="fc-water-lead">Clean water funded on-chain. Contributions here use real mainnet assets, separate from Frost City cash.</p>
+            <p data-w="guide" class="fc-water-guide" hidden>How it works: copy the Lofi Foundation address below to send real SUI, USDC or LOFI from your own wallet, then paste the transaction link to verify and turn on the tap. No donation is required to continue the story.</p>
             <ol>
-              <li><span>Send SUI, USDC, or LOFI on Sui mainnet from your own wallet to the official Lofi Foundation drive address (donate.lofifoundation.com):</span>
+              <li><span>Send SUI, USDC or LOFI on Sui mainnet from your own wallet to the official Lofi Foundation drive address (donate.lofifoundation.com):</span>
                 <code>${WALLET}</code><button type="button" data-w="copy">Copy address</button></li>
               <li><span>Paste your transaction link or digest from your wallet activity to verify on-chain:</span>
                 <input type="text" aria-label="Transaction link or digest" placeholder="suiscan.xyz/mainnet/tx/…" autocomplete="off" autocapitalize="none" spellcheck="false"><button type="button" data-w="check">Verify &amp; Run Tap</button></li>
             </ol>
             <p data-w="say" role="status"></p>
-            <p class="fc-water-small">YetiPay testnet SUI is not accepted here. Mainnet transfers are irreversible.</p>
+            <button type="button" data-w="done" class="fc-water-done" hidden>Got it · Continue</button>
+            <p class="fc-water-small">In-game $YETI testnet coins are not accepted here. Mainnet transfers are irreversible.</p>
           </div>`;
         document.body.appendChild(box);
         const input = box.querySelector('input');
         // Prevent typed characters from leaking into player movement controls.
         for (const type of ['keydown', 'keyup']) input.addEventListener(type, (e) => { if (e.key === 'Escape') return; e.stopPropagation(); if (type === 'keydown' && e.key === 'Enter') this.check(input.value); });
         box.querySelector('[data-w="close"]').addEventListener('click', () => this.close());
+        box.querySelector('[data-w="done"]').addEventListener('click', () => this.close());
         box.querySelector('[data-w="check"]').addEventListener('click', () => this.check(input.value));
         box.querySelector('[data-w="copy"]').addEventListener('click', (e) => {
           const b = e.currentTarget;
           navigator.clipboard.writeText(WALLET).then(() => { b.textContent = 'Copied'; setTimeout(() => { b.textContent = 'Copy address'; }, 1500); }, () => {});
         });
       }
+      const inMission = typeof Missions !== 'undefined' && Missions.active && Missions.active.id === 'water';
+      const guide = box.querySelector('[data-w="guide"]');
+      const doneBtn = box.querySelector('[data-w="done"]');
+      if (guide) guide.hidden = !inMission;
+      if (doneBtn) doneBtn.hidden = !inMission;
       const say = box.querySelector('[data-w="say"]'), check = box.querySelector('[data-w="check"]');
       const sum = Object.entries(this.total).map(([coin, n]) => `${+n.toFixed(4)} ${coin}`).join(', ');
       say.textContent = this.bad || this.said || (sum ? `Drive total logged: ${sum}. Glacier Plaza thanks you.` : '');

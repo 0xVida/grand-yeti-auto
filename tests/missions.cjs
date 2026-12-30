@@ -19,10 +19,11 @@ const { boot } = require('./harness.cjs');
     const leave = () => { if (g.currentCar) g.currentCar.occupied = false; g.driving = false; g.currentCar = null; };
 
     // A lost courier car fails the mission, and four failed tries leave no cars behind
+    const slalom = Missions.list.find((m) => m.id === 'slalom');
     const before = g.cars.length;
-    for (let i = 0; i < 4; i++) { Missions.start(Missions.list[1]); Missions.fail('test'); }
+    for (let i = 0; i < 4; i++) { Missions.start(slalom); Missions.fail('test'); }
     const leaked = g.cars.length - before;
-    Missions.start(Missions.list[1]);
+    Missions.start(slalom);
     Missions.data.car.sunk = true;
     tick(1);
     const lostCarFails = Missions.active === null;
@@ -40,6 +41,7 @@ const { boot } = require('./harness.cjs');
         const d = Missions.data;
         for (const foe of [].concat(d.rivals || [], d.guards || [], d.crew || [])) foe.dead = true;
         if (quest.id === 'brawl') d.off = true; // he walks
+        if (quest.id === 'water' && LofiWater.isOpen) LofiWater.close();
         if (quest.id === 'slalom' && !g.driving) sit(d.car);
         if (quest.id === 'convoy' && Missions.stage === 0) d.car.destroyed = true;
         if (Police.wanted > 0) Police.wanted = 0;
