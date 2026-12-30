@@ -4,6 +4,7 @@
 
 const Lesson = (() => {
   const key = (id) => `<b>${Controls.hint(id)}</b>`;
+  const isTouch = () => (typeof TouchControls !== 'undefined' && !!TouchControls.active) || (typeof document !== 'undefined' && document.body && document.body.classList.contains('is-mobile'));
   const SKIP = 0.9; // seconds the gamepad button is held
 
   const STEPS = [
@@ -17,19 +18,19 @@ const Lesson = (() => {
     {
       id: 'map',
       text: () => U.tip(`Open the map with ${key('map')} (or click the radar). Jobs are pink. Close it when done.`, 'Tap the circled Map button. Jobs are pink — tap again to close.'),
-      guide: () => (U.touch() ? { sel: '[data-tc="map"]', label: 'TAP MAP' } : { sel: '#fc-radar-frame', label: 'CLICK MAP' }),
+      guide: () => (isTouch() ? { sel: '[data-tc="map"]', label: 'TAP MAP' } : { sel: '#fc-radar-frame', label: 'CLICK MAP' }),
       done: (g, s) => { if (g.hud.bigOpen) s.seen = true; return s.seen && !g.hud.bigOpen; }
     },
     {
       id: 'phone',
       text: () => U.tip(`Press ${key('phone')} to open your phone (missions, music, cab & wallet), then close it.`, 'Tap the circled Phone button to check missions, cab & wallet, then close it.'),
-      guide: () => (U.touch() ? { sel: '[data-tc="phone"]', label: 'TAP PHONE' } : null),
+      guide: () => (isTouch() ? { sel: '[data-tc="phone"]', label: 'TAP PHONE' } : null),
       done: (g, s) => { if (YetiPhone.open) s.seen = true; return s.seen && !YetiPhone.open; }
     },
     {
       id: 'fists',
       text: () => U.tip(`Throw 2 quick punches with ${key('fire')}.`, 'Tap the circled Attack button twice to throw a combo.'),
-      guide: () => (U.touch() ? { sel: '[data-tc="fire"]', label: 'TAP TO PUNCH' } : null),
+      guide: () => (isTouch() ? { sel: '[data-tc="fire"]', label: 'TAP TO PUNCH' } : null),
       start: (g) => g.player.selectWeapon('fist'),
       done: (g, s) => (s.punches || 0) >= 2
     },
@@ -48,8 +49,8 @@ const Lesson = (() => {
       },
       guide: (g) => {
         const hasGun = g && g.player && g.player.weapon === 'pistol';
-        if (!hasGun) return { sel: '#fc-weapon-box', label: U.touch() ? 'TAP FOR PISTOL' : 'CLICK PISTOL' };
-        return U.touch() ? { sel: '[data-tc="fire"]', label: 'TAP TO SHOOT' } : null;
+        if (!hasGun) return { sel: '#fc-weapon-box', label: isTouch() ? 'TAP FOR PISTOL' : 'CLICK PISTOL' };
+        return isTouch() ? { sel: '[data-tc="fire"]', label: 'TAP TO SHOOT' } : null;
       },
       start: (g) => { g.player.ammo.pistol = Math.max(g.player.ammo.pistol || 0, 36); api.setBottles(true); },
       at: () => { const b = api.bottles.find((x) => x.alive) || api.bottles[0]; return b && { x: b.x + 5, z: b.z }; },
@@ -59,7 +60,7 @@ const Lesson = (() => {
     {
       id: 'car',
       text: () => U.tip(`Walk up to your Glacier GT in the garage and press ${key('enter')}.`, 'Walk to your Glacier GT in the garage, then tap the circled Car button.'),
-      guide: () => (U.touch() ? { sel: '[data-tc="enter"]:not(.fc-tc-hidden)', label: 'TAP TO ENTER' } : null),
+      guide: () => (isTouch() ? { sel: '[data-tc="enter"]:not(.fc-tc-hidden)', label: 'TAP TO ENTER' } : null),
       at: (g) => ({ x: g.heroCar.pos.x, z: g.heroCar.pos.z }),
       done: (g) => g.driving
     },
@@ -67,7 +68,7 @@ const Lesson = (() => {
       id: 'drive',
       text: () => U.tip(`${key('forward')} gas, ${key('back')} brake, ${key('left')} ${key('right')} steer. Drive out onto the road.`,
         'Hold the circled Gas pedal and steer left/right out onto the road.'),
-      guide: () => (U.touch() ? { sel: '[data-tc="gas"]', label: 'HOLD GAS' } : null),
+      guide: () => (isTouch() ? { sel: '[data-tc="gas"]', label: 'HOLD GAS' } : null),
       at: () => { const h = Safehouse.pos(); return { x: h.x - 20, z: h.z + 24 }; },
       done: (g) => { const h = Safehouse.pos(); return g.driving && (g.currentCar.pos.z > h.z + 17 || g.currentCar.pos.distanceTo(new THREE.Vector3(h.x - 20, 0, h.z)) > 26); }
     }
