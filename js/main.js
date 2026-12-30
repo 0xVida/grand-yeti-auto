@@ -792,6 +792,7 @@ const Game = (() => {
               stats: this.stats,
               garage: Garage.serialize(),
               drift: DriftNight.serialize(),
+              sideGigs: typeof SideGigs !== 'undefined' ? SideGigs.serialize() : [],
               onChain: this.onChain,
               onChainPendingBurns: this.onChainPendingBurns,
               completedMissionLog: this.completedMissionLog,
@@ -841,6 +842,7 @@ const Game = (() => {
       if (record.look) this.player.setLook(record.look);
       Garage.restore(record.garage);
       DriftNight.restore(record.drift);
+      if (typeof SideGigs !== 'undefined') SideGigs.restore(record.sideGigs);
       this.onChain = record.onChain || null;
       this.onChainPendingBurns = Array.isArray(record.onChainPendingBurns) ? record.onChainPendingBurns : [];
       this.completedMissionLog = Array.isArray(record.completedMissionLog) ? record.completedMissionLog : [];
@@ -1044,7 +1046,10 @@ const Game = (() => {
         if (!vault.door) await vault.resume();
         if (!vault.door) return { synced: false };
         if (opts.silent && vault.door.kind === 'passkey') return { synced: false, needsGesture: true };
-        if (typeof Garage !== 'undefined' && Garage.captureParkedHijack) Garage.captureParkedHijack(this);
+        if (typeof Garage !== 'undefined' && Garage.captureParkedHijack) {
+          const claimed = Garage.captureParkedHijack(this);
+          if (claimed && typeof SideGigs !== 'undefined') SideGigs.complete('garage_mint', this);
+        }
         const plan = assetsMod.planSaveSync(this.buildOnChainSnapshot(), this.onChain);
         if (!plan || plan.totalActions === 0) return { synced: false, upToDate: true };
         const res = await assetsMod.executeSaveSync(vault, plan);
@@ -1177,6 +1182,7 @@ const Game = (() => {
       CabRide.reset();
       DriftNight.stop();
       DriftNight.restore(null);
+      if (typeof SideGigs !== 'undefined') SideGigs.reset();
       if (Penalty.active) Penalty.end();
       StreetLife.reset();
       if (Lesson.active) { Lesson.then = null; Lesson.finish(false); }
@@ -1842,6 +1848,14 @@ const Game = (() => {
         this.exitHoldDist = Math.max(this.camDist || 8.0, 8.0);
         this.camYaw = veh.yaw;
         if (typeof Sound !== 'undefined' && Sound.carDoor) Sound.carDoor();
+        if (typeof Garage !== 'undefined' && typeof SideGigs !== 'undefined') {
+          const gHome = Garage.home && Garage.home();
+          if (gHome && !veh.owned && veh !== this.heroCar && veh !== this.trophyCar && veh !== this.vipCar && !veh.isPolice) {
+            if (Math.hypot(veh.pos.x - gHome.x, veh.pos.z - gHome.z) < 13.5) {
+              SideGigs.complete('garage_mint', this);
+            }
+          }
+        }
         return;
       }
 
@@ -1915,6 +1929,9 @@ const Game = (() => {
       candidate.mission = candidate === this.heroCar || Garage.owns(candidate) || Missions.owns(candidate);
       this.camYaw = candidate.yaw;
       this.hud.vehicle(Garage.owns(candidate) ? candidate.name : VEHICLE_TYPES[candidate.type].name);
+      if (candidate.type === 'taxi' && typeof SideGigs !== 'undefined') {
+        SideGigs.complete('cab_shift', this);
+      }
       if (Sound.ctx) {
         this.hud.radio(Radio.station);
       }
@@ -2074,6 +2091,7 @@ const Game = (() => {
           this.cash += reward;
           this.hud.banner('STUNT JUMP', `FROST STUNT BONUS · +$${reward}`, 'stunt', 2.8);
           Sound.sting('cash');
+          if (typeof SideGigs !== 'undefined') SideGigs.complete('stunt_ramp', this);
         }
       }
 
@@ -2453,6 +2471,7 @@ const Game = (() => {
       const protectedCars = new Set([this.heroCar, this.currentCar, this.trophyCar].filter(Boolean));
       Traffic.stream(deltaSec, anchorPos, protectedCars);
       Missions.update(deltaSec);
+      if (typeof SideGigs !== 'undefined' && SideGigs.update) SideGigs.update(deltaSec, this);
       this._autosaveT -= deltaSec;
       if (this._autosaveT <= 0 && !hero.dead) this.autosave();
       this.updateCarEffects(deltaSec);

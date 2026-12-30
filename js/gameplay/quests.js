@@ -338,7 +338,7 @@ function _cleanupMissionPeds(game, list) {
   }
 }
 
-// Six-chapter Frost City storyline campaign (Lofi vs. Viktor "Black Ice" Kaine)
+// Five-chapter Frost City storyline campaign (Lofi vs. Viktor "Black Ice" Kaine)
 const MISSION_LIST = [{
     id: 'brawl',
     title: '01 · COLD OPEN',
@@ -414,68 +414,18 @@ const MISSION_LIST = [{
     },
     after(game) {
       if (game.hud) {
-        game.hud.help("Marco is safe! Head to the Glacier Plaza Water Tower (pink marker) to check on Lofi's Clean Water Drive.", 8);
-      }
-    }
-  },
-  {
-    id: 'water',
-    title: '02 · CLEAN WATER',
-    subtitle: 'GLACIER PLAZA WATER DRIVE',
-    reward: 500,
-    onFootOnly: true,
-    hint: 'Head to the Glacier Plaza Water Tower (pink marker) to learn how the Lofi Clean Water Drive works.',
-    giverPos() {
-      if (typeof LofiWater !== 'undefined' && LofiWater.at) {
-        return new THREE.Vector3(LofiWater.at.x, 0, LofiWater.at.z);
-      }
-      const plaza = World.blocks.find((blk) => blk.gx === 3 && blk.gz === 3) || World.blocks[0];
-      return new THREE.Vector3(plaza.cx + 11, 0, plaza.cz - 0.6);
-    },
-    start(game, ctrl) {
-      ctrl.stage = 0;
-      ctrl.data.seenModal = false;
-      ctrl.data.hadFlow = typeof LofiWater !== 'undefined' && !!LofiWater.flows;
-      if (game.hud) {
-        game.hud.help("Lofi's Water Tower funds real clean water on Sui Mainnet. Read the 2-step guide — no donation needed to continue!", 9);
-      }
-      if (typeof LofiWater !== 'undefined' && LofiWater.open) {
-        LofiWater.open(game);
-        ctrl.data.seenModal = true;
-        ctrl.stage = 1;
-      }
-    },
-    update(game, ctrl) {
-      const tower = this.giverPos();
-      if (ctrl.stage === 0) {
-        ctrl.objective('Open the Water Drive panel' + U.tip(` (press ${Controls.hint('shop')})`, ' (tap interact)'), tower, 'mission');
-        if (typeof LofiWater !== 'undefined' && LofiWater.isOpen) {
-          ctrl.data.seenModal = true;
-          ctrl.stage = 1;
-        }
-        return null;
-      }
-      ctrl.objective('Read how the Water Drive works, then click Got it to continue', tower, 'mission');
-      if (typeof LofiWater === 'undefined' || !LofiWater.isOpen || (!ctrl.data.hadFlow && LofiWater.flows)) {
-        return 'pass';
-      }
-      return null;
-    },
-    cleanup() {},
-    after(game) {
-      if (game.hud) {
-        game.hud.help('Water Drive checked! Head to the pink marker downtown to meet Les-Yeti for Mission 03.', 8);
+        game.hud.help('Marco is safe! Head to the pink marker downtown to meet Les-Yeti for Mission 02.', 8);
       }
     }
   },
   {
     id: 'slalom',
-    title: '03 · HOT PLATES',
+    title: '02 · HOT PLATES',
     subtitle: 'BOOST & RESPRAY',
     scene: true,
     onFootOnly: true,
     reward: 1500,
-    hint: 'Head to the pink marker in Frost Downtown to meet Les-Yeti for Mission 03.',
+    hint: 'Head to the pink marker in Frost Downtown to meet Les-Yeti for Mission 02.',
     giverPos() {
       return new THREE.Vector3(World.lines[2] - 8, 0, World.lines[4] + 8);
     },
@@ -532,17 +482,17 @@ const MISSION_LIST = [{
     },
     after(game) {
       if (game.hud) {
-        game.hud.help('Clean plates! Head to Cold Steel Armory (pink marker) for Mission 04.', 8);
+        game.hud.help('Clean plates! Head to Cold Steel Armory (pink marker) for Mission 03.', 8);
       }
     }
   },
   {
     id: 'lighthouse',
-    title: '04 · STEEL & SNOW',
+    title: '03 · STEEL & SNOW',
     subtitle: 'HARBOR PIER RAID',
     scene: true,
     reward: 2200,
-    hint: 'Head to Cold Steel Armory (pink marker) to gear up for Mission 04.',
+    hint: 'Head to Cold Steel Armory (pink marker) to gear up for Mission 03.',
     onFootOnly: true,
     giverPos() {
       return _shopFrontPos('guns', World.lines[1] + 10, World.lines[3]);
@@ -620,13 +570,13 @@ const MISSION_LIST = [{
     },
     after(game) {
       if (game.hud) {
-        game.hud.help('Dock raid done! Head to Glacier Plaza (pink marker) for Mission 05.', 8);
+        game.hud.help('Dock raid done! Head to Glacier Plaza (pink marker) for Mission 04.', 8);
       }
     }
   },
   {
     id: 'convoy',
-    title: '05 · HIGH HEAT',
+    title: '04 · HIGH HEAT',
     subtitle: 'BLACK ICE LEDGER INTERCEPT',
     scene: true,
     reward: 3200,
@@ -704,7 +654,7 @@ const MISSION_LIST = [{
   },
   {
     id: 'king',
-    title: '06 · MELTDOWN',
+    title: '05 · MELTDOWN',
     subtitle: 'VIKTOR KAINE SHOWDOWN',
     scene: true,
     onFootOnly: true,
@@ -979,6 +929,9 @@ const Missions = {
     Sound.sting && Sound.sting('pass');
     if (quest.cleanup) quest.cleanup(game, this);
     if (quest.after) quest.after(game, this);
+    if (typeof SideGigs !== 'undefined' && SideGigs.onStoryProgress) {
+      SideGigs.onStoryProgress(this.index, game);
+    }
     game.save();
   },
 

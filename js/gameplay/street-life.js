@@ -77,6 +77,7 @@ const StreetLife = (() => {
       if (back) steps.push({ actor: hero, what: back });
       this.converse([hero, ped], steps);
       this.waveT = 1.3;
+      if (typeof SideGigs !== 'undefined') SideGigs.complete('street_talk', Game);
       if (!this.seat) { hero.yaw = facing(hero.pos, ped.pos); hero.greetYaw = 0.6; }
       if (fed) { // the third time is one too many for some
         steps.length = 1;

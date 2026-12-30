@@ -194,7 +194,11 @@ const FrostProps = {
           sm.alive = false; sm.mesh.visible = false; sm.respawn = 40;
           for (let k = 0; k < 10; k++) Effects.tireSmoke(new THREE.Vector3(sm.x, sm.y + 0.6, sm.z), 1.0);
           Sound.punch();
-          if (car === game.currentCar) { game.cash += 15; game.hud.notify('Smashed Snowman! +$15'); }
+          if (car === game.currentCar) {
+            game.cash += 15;
+            game.hud.notify('Smashed Snowman! +$15');
+            if (typeof SideGigs !== 'undefined') SideGigs.complete('collectibles', game);
+          }
           break;
         }
       }
@@ -237,6 +241,7 @@ const FrostProps = {
           Sound.sting('cash');
           game.hud.notify('Collected Unwanted Badge! +$150');
         }
+        if (typeof SideGigs !== 'undefined') SideGigs.complete('collectibles', game);
       }
     }
   },

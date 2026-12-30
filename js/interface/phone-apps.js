@@ -282,17 +282,101 @@ const PhoneApps = (() => {
     drawJobs() {
       const done = Missions.index;
       const now = Missions.active;
-      const rows = Missions.list.map((m, i) => {
+      const storyTotal = Missions.list.length;
+      const storyRows = Missions.list.map((m, i) => {
         const state = i < done ? 'is-done' : i === done ? 'is-now' : 'is-later';
         const text = i < done ? 'Done' : i === done ? (now ? 'In progress' : dollars(m.reward)) : 'Locked';
         const name = i > done ? 'Mission ' + (i + 1) : m.title.replace(/^\d+ · /, '');
         return `<div class="fc-job ${state}"><b>${i + 1}</b><div class="fc-card-info"><b>${name}</b><span>${i > done ? 'Finish the one before it' : m.subtitle}</span></div><em>${text}</em></div>`;
       }).join('');
+
+      const gigs = typeof SideGigs !== 'undefined' ? SideGigs.list : [];
+      const gigsDone = typeof SideGigs !== 'undefined' ? SideGigs.countDone() : 0;
+      const rankedGigs = gigs.map((g, idx) => ({
+        g,
+        idx,
+        unlocked: SideGigs.isUnlocked(g, done),
+        done: SideGigs.isDone(g.id)
+      })).sort((a, b) => {
+        const rank = (x) => (x.unlocked && !x.done ? 0 : x.done ? 1 : 2);
+        return rank(a) - rank(b) || a.idx - b.idx;
+      });
+
+      const gigRows = rankedGigs.map(({ g, unlocked, done: isDone }) => {
+        const cls = isDone ? 'is-done' : unlocked ? 'is-open' : 'is-locked';
+        let actHtml = '';
+        if (isDone) {
+          actHtml = '<span class="fc-gig-check" aria-label="Completed">&#10003;</span>';
+        } else if (!unlocked) {
+          actHtml = `<span class="fc-gig-lock">Ch. 0${g.unlockAt}</span>`;
+        } else {
+          const btn = g.placeKind
+            ? `<button type="button" class="fc-gig-btn" data-gig-gps="${g.id}">GPS</button>`
+            : g.phoneApp
+              ? `<button type="button" class="fc-gig-btn is-app" data-gig-app="${g.phoneApp}">Open</button>`
+              : '';
+          actHtml = `<span class="fc-gig-pay">+${dollars(g.reward)}</span>${btn}`;
+        }
+        return `<div class="fc-gig ${cls}"><div class="fc-card-info"><b>${g.title}</b><span>${g.desc}</span></div><div class="fc-gig-act">${actHtml}</div></div>`;
+      }).join('');
+
       const next = Missions.next;
-      const tip = !next ? 'Frost City is yours. Drive a cab, jump the ramps, find the UNWANTED badges.' : now ? 'Follow the line on your radar.' : next.hint;
-      const box = this.fill('jobs', `<div class="fc-job-tip">${tip}</div>${next && !now ? '<button type="button" class="fc-primary-cta" data-go>Set GPS to next mission</button>' : ''}<div class="fc-card-list fc-jobs">${rows}</div>`);
-      const go = box && box.querySelector('[data-go]');
-      if (go) go.addEventListener('click', (e) => { e.stopPropagation(); this.waypoint = null; YetiPhone.game.hud.routeT = 0; YetiPhone.game.hud.notify('GPS set: next mission'); });
+      const tip = !next ? 'Frost City is yours. Knock out the remaining Side Gigs around town.' : now ? 'Follow the line on your radar.' : next.hint;
+      const box = this.fill(
+        'jobs',
+        `<div class="fc-job-tip">${tip}</div>`
+        + (next && !now ? '<button type="button" class="fc-primary-cta" data-go>Set GPS to next mission</button>' : '')
+        + `<div class="fc-jobs-wrap">`
+        + `<div class="fc-jobs-head is-story"><span>MAIN STORY</span><em>${Math.min(done, storyTotal)} / ${storyTotal}</em></div>`
+        + `<div class="fc-card-list fc-jobs">${storyRows}</div>`
+        + `<div class="fc-jobs-head is-gigs"><span>SIDE GIGS</span><em>${gigsDone} / ${gigs.length}</em></div>`
+        + `<div class="fc-card-list fc-gigs">${gigRows}</div>`
+        + `</div>`
+      );
+      if (!box) return;
+      const go = box.querySelector('[data-go]');
+      if (go) {
+        go.addEventListener('click', (e) => {
+          e.stopPropagation();
+          this.waypoint = null;
+          YetiPhone.game.hud.routeT = 0;
+          YetiPhone.game.hud.notify('GPS set: next mission');
+          YetiPhone.toggle(false);
+        });
+      }
+      box.querySelectorAll('[data-gig-gps]').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const gig = typeof SideGigs !== 'undefined' && SideGigs.get(btn.dataset.gigGps);
+          if (!gig || !gig.placeKind) return;
+          const here = YetiPhone.game.focusPos();
+          const matches = Shops.list
+            .filter((s) => s.kind === gig.placeKind)
+            .sort((a, b) => Math.hypot(a.x - here.x, a.z - here.z) - Math.hypot(b.x - here.x, b.z - here.z));
+          const spot = matches[0];
+          if (!spot) return;
+          this.waypoint = { id: spot.id, x: spot.x, z: spot.z, name: gig.title, color: 'pin' };
+          YetiPhone.game.hud.routeT = 0;
+          YetiPhone.game.hud.notify(`GPS set: ${gig.title}`);
+          if (Sound.ui) Sound.ui();
+          YetiPhone.toggle(false);
+        });
+      });
+      box.querySelectorAll('[data-gig-app]').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const appId = btn.dataset.gigApp;
+          if (!appId) return;
+          if (APPS.some((a) => a.id === appId)) {
+            this.open(appId);
+          } else {
+            this.drawOwnCars();
+            YetiPhone.navigate(appId);
+            if (appId === 'calls') YetiPhone.setCallsTab('contacts');
+            if (Sound.ui) Sound.ui();
+          }
+        });
+      });
     },
 
     drawMusic() {
@@ -308,6 +392,7 @@ const PhoneApps = (() => {
         const i = Number(b.dataset.st), st = FROST_RADIO_DIAL[i];
         this.onFoot = !st.off;
         Radio.next(i - Radio.index);
+        if (typeof SideGigs !== 'undefined') SideGigs.complete('radio_dial', YetiPhone.game);
         this.drawMusic();
       }));
     },
@@ -443,6 +528,7 @@ const PhoneApps = (() => {
       this.finder.classList.remove('is-flash');
       void this.finder.offsetWidth;
       this.finder.classList.add('is-flash');
+      if (typeof SideGigs !== 'undefined') SideGigs.complete('camera_snap', g);
     },
 
     async sharePhoto(url) {
@@ -494,6 +580,9 @@ const PhoneApps = (() => {
         this.seenIndex++;
         this.queue = (this.queue || []).concat(STORY_TEXTS.filter(([i]) => i === this.seenIndex));
         this.queueT = 7;
+      }
+      if (typeof SideGigs !== 'undefined' && SideGigs.checkTexts) {
+        SideGigs.checkTexts(g);
       }
       if (this.queue && this.queue.length) {
         this.queueT -= dt;

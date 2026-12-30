@@ -23,6 +23,9 @@ const PhoneWallet = (() => {
     draft: { vipAddr: '' },
 
     async start() {
+      if (typeof SideGigs !== 'undefined' && typeof Game !== 'undefined') {
+        SideGigs.complete('yetipay_vault', Game);
+      }
       if (!this.vault) {
         this.busy = 'Loading YetiPay';
         this.draw();

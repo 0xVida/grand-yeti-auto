@@ -31,6 +31,7 @@ const DriftNight = (() => {
       // Nobody strolls across the ice during a run
       for (const p of game.peds) if (!p.dead && !p.missionEnemy && Math.abs(p.pos.x - r.cx) < HALF + 3 && Math.abs(p.pos.z - r.cz) < HALF + 3) p.place(World.randomSidewalkPoint());
       this.panel(true);
+      if (typeof SideGigs !== 'undefined') SideGigs.complete('drift_night', game);
       game.hud.help('Slide sideways to score. Keep the slide going to raise the multiplier. Crashing loses the open slide.', 7);
     },
 
@@ -113,6 +114,7 @@ const DriftNight = (() => {
         g.hud.banner('TIME', `${sub} · ${points(MEDALS[2][1])} for bronze`, 'stunt', 4);
       }
       if (record && score > 0) g.hud.notify(`New best score: ${points(score)}`);
+      if (typeof SideGigs !== 'undefined') SideGigs.complete('drift_night', g);
       g.autosave();
     },
 

@@ -29,6 +29,7 @@ const Penalty = (() => {
       this.state = 'asking';
       this.t = 0;
       this.look = 0;
+      if (typeof SideGigs !== 'undefined') SideGigs.complete('penalty', game);
       if (!this.ask()) game.hud.notify('You need a keeper. Wait for somebody to walk past');
     },
 
@@ -131,6 +132,7 @@ const Penalty = (() => {
       g.cash += cash;
       g.hud.banner(this.goals === SHOTS ? 'PERFECT' : won ? 'YOU WIN' : 'KEEPER WINS', `${this.goals} of ${SHOTS}${cash ? ' · ' + money(cash) : ''}`, won ? 'pass' : 'stunt', 3.5);
       if (won && Sound.sting) Sound.sting('pass');
+      if (typeof SideGigs !== 'undefined') SideGigs.complete('penalty', g);
       this.end();
     },
 

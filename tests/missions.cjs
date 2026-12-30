@@ -41,7 +41,6 @@ const { boot } = require('./harness.cjs');
         const d = Missions.data;
         for (const foe of [].concat(d.rivals || [], d.guards || [], d.crew || [])) foe.dead = true;
         if (quest.id === 'brawl') d.off = true; // he walks
-        if (quest.id === 'water' && LofiWater.isOpen) LofiWater.close();
         if (quest.id === 'slalom' && !g.driving) sit(d.car);
         if (quest.id === 'convoy' && Missions.stage === 0) d.car.destroyed = true;
         if (Police.wanted > 0) Police.wanted = 0;

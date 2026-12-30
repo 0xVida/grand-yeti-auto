@@ -1,7 +1,28 @@
 // Frost City vehicle dynamics: arcade-drift handling, ice traction, ramps, damage, and car-to-car impulses.
 
-const TRAFFIC_CLASS_POOL = ['sedan', 'sedan', 'sedan', 'suv', 'suv', 'sport', 'muscle', 'van', 'taxi'];
+const TRAFFIC_WEIGHTS = [
+  ['sedan', 38.0],
+  ['suv', 22.0],
+  ['taxi', 14.0],
+  ['van', 12.5],
+  ['muscle', 10.0],
+  ['sport', 2.1],
+  ['coupe', 0.55],
+  ['rally', 0.45],
+  ['hyper', 0.25],
+  ['apex', 0.15]
+];
+const TWO_SEATER_TYPES = new Set(['sport', 'coupe', 'hyper', 'apex']);
 const GEAR_THRESHOLDS = [0, 0.18, 0.34, 0.52, 0.72, 1.01];
+
+function pickTrafficClass() {
+  let roll = Math.random() * 100;
+  for (let i = 0; i < TRAFFIC_WEIGHTS.length; i++) {
+    roll -= TRAFFIC_WEIGHTS[i][1];
+    if (roll <= 0) return TRAFFIC_WEIGHTS[i][0];
+  }
+  return 'sedan';
+}
 
 // Resolve overlapping hulls between two vehicles via 3-circle swept checks and impulse exchange.
 function collideCars(first, second) {
@@ -70,7 +91,7 @@ function collideCars(first, second) {
 
 class Vehicle {
   constructor(worldScene, x, z, yaw = 0, paintColor, vehicleType) {
-    this.type = vehicleType || (paintColor === undefined ? U.pick(TRAFFIC_CLASS_POOL) : 'sport');
+    this.type = vehicleType || (paintColor === undefined ? pickTrafficClass() : 'sport');
     const spec = (this.spec = VEHICLE_TYPES[this.type]);
 
     let chosenColor = paintColor;
@@ -120,7 +141,7 @@ class Vehicle {
       doorTargetR: 0,
       doorTimerR: 0,
       passengers: [],
-      maxPassengers: this.type === 'sport' ? 1 : 3
+      maxPassengers: TWO_SEATER_TYPES.has(this.type) ? 1 : 3
     });
 
     this._applyPose();

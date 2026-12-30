@@ -102,7 +102,7 @@ const { boot } = require('./harness.cjs');
   assert.deepEqual([out.can, out.part, out.fullTank], [[60, 0.35], [0, 0.35], 500], 'paying for fuel');
   assert.ok(out.stunts.length === 3 && out.stunts.every((c) => c >= 500), 'stunt bonus: ' + out.stunts);
   assert.deepEqual(out.poor, [false, 1000, 0], 'no money, no car');
-  assert.deepEqual(out.bought, [1800 + 2600 + 4200 + 6000, 4, 4, true], 'four cars, four bays');
+  assert.deepEqual(out.bought, [5500 + 7500 + 12000 + 16000, 4, 4, true], 'four cars, four bays');
   assert.ok(out.bays && out.outOfBay, 'cars must fit and leave their bays');
   assert.deepEqual([out.loaded, out.valet, out.left, out.none], [[4, 0.4, false, true, true], 75, [3, true], 0], 'saving, valet or selling');
   assert.deepEqual(out.gun, [550, true, 'rifle']);

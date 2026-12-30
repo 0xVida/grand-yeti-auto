@@ -1927,6 +1927,7 @@ const Shops = {
     game.hp = 100;
     game.player.stamina = 1;
     this.warmBuff = 35;
+    if (typeof SideGigs !== 'undefined') SideGigs.complete('slice_steam', game);
     // Overeating -> Getting Fat (works with ALL body types & outfits!)
     this.mealsEaten = (this.mealsEaten || 0) + (wasFull ? 1 : 0.5);
     if (this.mealsEaten >= 2) {
@@ -1997,6 +1998,7 @@ const Shops = {
         game.scarePeds(game.player.pos, 18, 4);
         Sound.sting('cash');
         game.hud.notify(`ATM HACKED! +$${loot} · Frost Patrol alerted!`);
+        if (typeof SideGigs !== 'undefined') SideGigs.complete('atm_run', game);
       } });
       return true;
     }
@@ -2024,6 +2026,7 @@ const Shops = {
         car.updateDamageVisuals();
         Sound.sting && Sound.sting('pickup');
         game.hud.notify(level >= 1 ? 'Tank full, nitro full, engine tuned' : `Tank at ${Math.round(level * 100)}%. That was all your cash.`);
+        if (typeof SideGigs !== 'undefined') SideGigs.complete('fuel_stop', game);
       } });
       return true;
     }
@@ -2032,6 +2035,7 @@ const Shops = {
     if (s.kind === 'water') { LofiWater.open(game); return true; }
     if (s.kind === 'cars') {
       Garage.openShowroom(game);
+      if (typeof SideGigs !== 'undefined') SideGigs.complete('dealership', game);
       return true;
     }
     if (s.kind === 'spa') {
@@ -2495,6 +2499,7 @@ const Shops = {
             Env.hours = (Env.hours + 6) % 24; Env.envTimer = 0;
             if (Police.wanted > 0 && !Police.seen) Police.setLevel(Math.max(0, Police.wanted - 1));
             const garaged = Garage.captureParkedHijack(g);
+            if (garaged && typeof SideGigs !== 'undefined') SideGigs.complete('garage_mint', g);
             Garage.parkAll();
             g.save();
             if (g.syncOnChain) g.syncOnChain({ silent: true });
@@ -2557,6 +2562,7 @@ const Shops = {
           this.applyOutfitKeepingBody(g, it.key);
           Sound.sting && Sound.sting('pickup');
           g.hud.notify(isOwned ? `Equipped ${it.key.toUpperCase()}` : `Bought & equipped! Saved to Home Wardrobe`);
+          if (typeof SideGigs !== 'undefined') SideGigs.complete('drip_lab', g);
         } });
       },
       onSave: (it, g) => {
@@ -2571,6 +2577,7 @@ const Shops = {
         this.renderMenu();
         Sound.sting && Sound.sting('pickup');
         g.hud.notify(`Added ${it.key.toUpperCase()} to Lofi's House Wardrobe!`);
+        if (typeof SideGigs !== 'undefined') SideGigs.complete('drip_lab', g);
       }
     };
     this.renderMenu();
@@ -2628,6 +2635,7 @@ const Shops = {
           g.player.setLook(next);
           Sound.sting && Sound.sting('pickup');
           g.hud.notify(`Alpine Spa: Applied ${it.label}`);
+          if (typeof SideGigs !== 'undefined') SideGigs.complete('alpine_spa', g);
         } });
       }
     };

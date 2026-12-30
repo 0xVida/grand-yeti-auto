@@ -46,6 +46,7 @@ const LofiWater = (() => {
       this.isOpen = false;
       const box = U.hasDOM() && U.el('fc-water');
       if (box) box.remove();
+      if (this.game && typeof SideGigs !== 'undefined') SideGigs.complete('water_drive', this.game);
     },
 
     show() {
@@ -60,7 +61,7 @@ const LofiWater = (() => {
           <header><b>GLACIER PLAZA WATER DRIVE</b><button type="button" data-w="close" aria-label="Close">×</button></header>
           <div class="fc-water-in">
             <p class="fc-water-lead">Clean water funded on-chain. Contributions here use real mainnet assets, separate from Frost City cash.</p>
-            <p data-w="guide" class="fc-water-guide" hidden>How it works: copy the Lofi Foundation address below to send real SUI, USDC or LOFI from your own wallet, then paste the transaction link to verify and turn on the tap. No donation is required to continue the story.</p>
+            <p data-w="guide" class="fc-water-guide" hidden>How it works: copy the Lofi Foundation address below to send real SUI, USDC or LOFI from your own wallet, then paste the transaction link to verify and turn on the tap. No donation is required to finish this side gig.</p>
             <ol>
               <li><span>Send SUI, USDC or LOFI on Sui mainnet from your own wallet to the official Lofi Foundation drive address (donate.lofifoundation.com):</span>
                 <code>${WALLET}</code><button type="button" data-w="copy">Copy address</button></li>
@@ -83,11 +84,11 @@ const LofiWater = (() => {
           navigator.clipboard.writeText(WALLET).then(() => { b.textContent = 'Copied'; setTimeout(() => { b.textContent = 'Copy address'; }, 1500); }, () => {});
         });
       }
-      const inMission = typeof Missions !== 'undefined' && Missions.active && Missions.active.id === 'water';
+      const showGuide = typeof SideGigs === 'undefined' || !SideGigs.isDone('water_drive');
       const guide = box.querySelector('[data-w="guide"]');
       const doneBtn = box.querySelector('[data-w="done"]');
-      if (guide) guide.hidden = !inMission;
-      if (doneBtn) doneBtn.hidden = !inMission;
+      if (guide) guide.hidden = !showGuide;
+      if (doneBtn) doneBtn.hidden = !showGuide;
       const say = box.querySelector('[data-w="say"]'), check = box.querySelector('[data-w="check"]');
       const sum = Object.entries(this.total).map(([coin, n]) => `${+n.toFixed(4)} ${coin}`).join(', ');
       say.textContent = this.bad || this.said || (sum ? `Drive total logged: ${sum}. Glacier Plaza thanks you.` : '');
@@ -137,6 +138,7 @@ const LofiWater = (() => {
       if (!g) return;
       g.cash += cash;
       if (Sound.sting) Sound.sting('cash');
+      if (typeof SideGigs !== 'undefined') SideGigs.complete('water_drive', g);
       g.autosave();
     },
 

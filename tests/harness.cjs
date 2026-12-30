@@ -38,6 +38,7 @@ const SCRIPT_MANIFEST = [
   'gameplay/drivers',
   'gameplay/road-rage',
   'gameplay/patrol',
+  'gameplay/side-gigs',
   'gameplay/quests',
   'gameplay/shop-scenes',
   'gameplay/garage',

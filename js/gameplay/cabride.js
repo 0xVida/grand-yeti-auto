@@ -94,6 +94,7 @@ const CabRide = (() => {
       this.sayAt = 0;
       if (Sound.sting) Sound.sting('pickup');
       g.hud.notify(`Cab to ${place.name} is on its way. ${money(this.price)}${g.cash < this.price ? `, and you have ${money(g.cash)}` : ''}`);
+      if (typeof SideGigs !== 'undefined') SideGigs.complete('cab_hail', g);
       return true;
     },
 

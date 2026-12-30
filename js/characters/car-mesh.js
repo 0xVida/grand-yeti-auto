@@ -14,6 +14,34 @@ const VEHICLE_TYPES = { // Frost City vehicle catalog
     roofF: -0.3, roofR: -1.05, roofY: 1.18, deck: -1.9,
     maxSpeed: 68, accel: 14, grip: 1.3, mass: 1250, rwd: true
   },
+  coupe: {
+    name: 'Frostline R8',
+    L: 4.5, W: 1.94, c: 0.13, wr: 0.34, wb: 2.62,
+    hf: 0.62, H: 0.8, hr: 0.85, cowl: 0.56,
+    roofF: -0.22, roofR: -1.12, roofY: 1.17, deck: -1.96,
+    maxSpeed: 72, accel: 15.2, grip: 1.34, mass: 1280, rwd: true
+  },
+  rally: {
+    name: 'Subzero Evo',
+    L: 4.45, W: 1.95, c: 0.18, wr: 0.35, wb: 2.60,
+    hf: 0.74, H: 0.92, hr: 0.94, cowl: 0.66,
+    roofF: 0.08, roofR: -0.96, roofY: 1.36, deck: -1.68,
+    maxSpeed: 70, accel: 16.0, grip: 1.48, mass: 1320, rwd: false
+  },
+  hyper: {
+    name: 'Cryo V12',
+    L: 4.65, W: 2.04, c: 0.11, wr: 0.35, wb: 2.70,
+    hf: 0.52, H: 0.72, hr: 0.80, cowl: 0.74,
+    roofF: -0.08, roofR: -0.92, roofY: 1.08, deck: -2.02,
+    maxSpeed: 82, accel: 18.5, grip: 1.44, mass: 1180, rwd: true
+  },
+  apex: {
+    name: 'Yeti Phantom GT',
+    L: 4.72, W: 2.08, c: 0.10, wr: 0.35, wb: 2.74,
+    hf: 0.50, H: 0.70, hr: 0.78, cowl: 0.78,
+    roofF: -0.06, roofR: -0.94, roofY: 1.06, deck: -2.08,
+    maxSpeed: 88, accel: 20.0, grip: 1.52, mass: 1140, rwd: true
+  },
   sedan: {
     name: 'Tundra',
     L: 4.6, W: 1.82, c: 0.22, wr: 0.33, wb: 2.7,
@@ -303,12 +331,13 @@ const VehicleKit = { // Frost City procedural vehicle builder
       }
     }
 
+    const isPillarless = typeKey === 'sport' || typeKey === 'coupe' || typeKey === 'hyper' || typeKey === 'apex';
     for (const side of LATERAL_SIDES) {
       const railPts = cabinRings
         .filter(ring => ring[5][1] >= spec.roofY - 0.035)
         .map(ring => new THREE.Vector3(side * Math.abs(ring[3][0]), ring[3][1], ring[3][2]));
 
-      if (typeKey !== 'sport') {
+      if (!isPillarless && railPts.length > 0) {
         const bTop = railPts[Math.floor(railPts.length * 0.61)];
         const bBot = new THREE.Vector3(side * halfW * 0.85, spec.H, bTop.z);
         pillarGeos.push(new THREE.TubeGeometry(new THREE.LineCurve3(bTop, bBot), 1, 0.04, 6));
@@ -368,6 +397,28 @@ const VehicleKit = { // Frost City procedural vehicle builder
         trimList.push(makeTubePart([[side * 0.93, 0.24, -0.72], [side * 0.928, 0.32, -0.54], [side * 0.922, 0.348, -0.38]], 0.021));
         for (let vent = 0; vent < 3; vent++) {
           trimList.push(makeBoxPart(0.012, 0.012, 0.16, side * 0.93, 0.39 + vent * 0.048, -0.59));
+        }
+      } else if (typeKey === 'coupe') {
+        // Vertical R8-style sideblade intake behind the door
+        trimList.push(makeBoxPart(0.024, 0.44, 0.34, side * (halfW * 0.97), spec.c + 0.36, -0.58));
+        // Inner exhaust pair to form quad tips with the standard outer pair
+        chromeList.push(new THREE.TorusGeometry(0.046, 0.011, 6, 16).translate(side * 0.43, spec.c + 0.098, -halfL - 0.042));
+        trimList.push(new THREE.CylinderGeometry(0.044, 0.044, 0.12, 16).rotateX(Math.PI / 2).translate(side * 0.43, spec.c + 0.098, -halfL));
+      } else if (typeKey === 'rally') {
+        // Widebody fender arch overfenders and snow mudflaps
+        for (const axleSign of [-1, 1]) {
+          trimList.push(makeBoxPart(0.032, 0.22, 0.04, side * (halfW * 0.97), spec.c + 0.04, axleSign * spec.wb * 0.5 - spec.wr - 0.12));
+        }
+      } else if (typeKey === 'hyper') {
+        // Deep mid-engine side air intake scoop and rocker aero blade
+        trimList.push(makeBoxPart(0.055, 0.28, 0.46, side * (halfW * 0.97), spec.c + 0.28, -0.44));
+        trimList.push(makeBoxPart(0.06, 0.035, 1.56, side * (halfW * 0.99), spec.c + 0.045, 0));
+      } else if (typeKey === 'apex') {
+        // Full-length carbon side skirt blade and front wheel-arch aero vents
+        trimList.push(makeBoxPart(0.08, 0.032, 1.72, side * (halfW * 1.0), spec.c + 0.038, 0));
+        trimList.push(makeBoxPart(0.045, 0.26, 0.54, side * (halfW * 0.98), spec.c + 0.27, -0.48));
+        for (let louver = 0; louver < 3; louver++) {
+          trimList.push(makeBoxPart(0.09, 0.014, 0.07, side * (halfW * 0.72), spec.hf + 0.035, spec.wb * 0.5 + 0.08 - louver * 0.11));
         }
       }
 
@@ -472,6 +523,39 @@ const VehicleKit = { // Frost City procedural vehicle builder
       for (const side of LATERAL_SIDES) {
         trimList.push(makeBoxPart(0.044, 0.12, 0.1, side * 0.53, 0.897, -2.036));
       }
+    } else if (typeKey === 'coupe') {
+      // Sculpted rear ducktail lip contour
+      trimList.push(makeTubePart([
+        [-halfW * 0.86, spec.hr + 0.03, -halfL + 0.22],
+        [-halfW * 0.52, spec.hr + 0.065, -halfL + 0.11],
+        [0, spec.hr + 0.075, -halfL + 0.08],
+        [halfW * 0.52, spec.hr + 0.065, -halfL + 0.11],
+        [halfW * 0.86, spec.hr + 0.03, -halfL + 0.22]
+      ], 0.028));
+    } else if (typeKey === 'hyper') {
+      // Rear engine deck louvers and aggressive multi-fin rear diffuser
+      for (let slat = 0; slat < 5; slat++) {
+        const frac = slat / 4;
+        const slatZ = U.lerp(spec.roofR - 0.12, spec.deck + 0.14, frac);
+        const slatY = U.lerp(spec.roofY - 0.08, spec.hr + 0.02, frac);
+        const slatW = U.lerp(spec.W * 0.44, spec.W * 0.56, frac);
+        trimList.push(makeBoxPart(slatW, 0.022, 0.085, 0, slatY, slatZ));
+      }
+      trimList.push(makeBoxPart(spec.W * 0.86, 0.06, 0.18, 0, spec.c + 0.05, -halfL - 0.04));
+      for (let fin = -3; fin <= 3; fin++) {
+        trimList.push(makeBoxPart(0.018, 0.14, 0.22, fin * 0.21, spec.c + 0.08, -halfL - 0.03));
+      }
+    } else if (typeKey === 'apex') {
+      // Full-width carbon rear diffuser and twin center-exit exhausts
+      trimList.push(makeBoxPart(spec.W * 0.92, 0.065, 0.22, 0, spec.c + 0.045, -halfL - 0.05));
+      for (let fin = -4; fin <= 4; fin++) {
+        if (fin === 0) continue;
+        trimList.push(makeBoxPart(0.018, 0.15, 0.24, fin * 0.19, spec.c + 0.075, -halfL - 0.04));
+      }
+      for (const side of LATERAL_SIDES) {
+        chromeList.push(new THREE.TorusGeometry(0.056, 0.013, 6, 16).translate(side * 0.09, spec.c + 0.16, -halfL - 0.06));
+        trimList.push(new THREE.CylinderGeometry(0.054, 0.054, 0.14, 16).rotateX(Math.PI / 2).translate(side * 0.09, spec.c + 0.16, -halfL - 0.01));
+      }
     }
 
     geoSet.trim = mergeGeometries(trimList);
@@ -540,6 +624,115 @@ const VehicleKit = { // Frost City procedural vehicle builder
       });
       mountMesh(new THREE.BoxGeometry(spec.W * 0.72, 0.03, 0.06), splitterMat, body, false)
         .position.set(0, spec.c + 0.05, halfL + 0.03);
+      return;
+    }
+
+    if (kind === 'coupe') {
+      // Body-colored integrated ducktail lip and carbon front chin splitter
+      const ducktail = mountMesh(new THREE.BoxGeometry(spec.W * 0.84, 0.055, 0.22), vehicle.paint, body);
+      ducktail.position.set(0, spec.hr + 0.065, -halfL + 0.13);
+      ducktail.rotation.x = -0.24;
+      mountMesh(new THREE.BoxGeometry(spec.W * 0.88, 0.035, 0.16), mats.trim, body)
+        .position.set(0, spec.c + 0.04, halfL + 0.04);
+      return;
+    }
+
+    if (kind === 'rally') {
+      // Hood intercooler scoop
+      mountMesh(new THREE.BoxGeometry(0.56, 0.11, 0.48), vehicle.paint, body)
+        .position.set(0, spec.H - 0.01, spec.cowl + 0.62);
+      mountMesh(new THREE.BoxGeometry(0.46, 0.065, 0.08), mats.trim, body)
+        .position.set(0, spec.H, spec.cowl + 0.86);
+
+      // Front 4-lamp rally light pod
+      mountMesh(new THREE.BoxGeometry(1.16, 0.07, 0.14), mats.trim, body)
+        .position.set(0, spec.hf - 0.12, halfL + 0.08);
+      if (!mats.rallyLamp) {
+        mats.rallyLamp = new THREE.MeshStandardMaterial({
+          color: 0xffffff, emissive: 0xfff3c4, emissiveIntensity: 1.4, roughness: 0.15
+        });
+        if (typeof Env !== 'undefined' && Env.night) Env.night(mats.rallyLamp, 6, 0.6);
+      }
+      for (const lx of [-0.42, -0.15, 0.15, 0.42]) {
+        mountMesh(new THREE.CylinderGeometry(0.085, 0.095, 0.11, 14).rotateX(Math.PI / 2), mats.trim, body)
+          .position.set(lx, spec.hf - 0.05, halfL + 0.10);
+        mountMesh(new THREE.CylinderGeometry(0.07, 0.07, 0.02, 14).rotateX(Math.PI / 2), mats.rallyLamp, body, false)
+          .position.set(lx, spec.hf - 0.05, halfL + 0.155);
+      }
+
+      // Tall boxy rally track wing
+      mountMesh(new THREE.BoxGeometry(spec.W * 0.92, 0.05, 0.24), mats.trim, body)
+        .position.set(0, spec.hr + 0.34, -halfL + 0.18);
+      for (const side of LATERAL_SIDES) {
+        mountMesh(new THREE.BoxGeometry(0.045, 0.36, 0.28), vehicle.paint, body)
+          .position.set(side * (spec.W * 0.46), spec.hr + 0.18, -halfL + 0.18);
+      }
+      return;
+    }
+
+    if (kind === 'hyper') {
+      // Sculpted painted side intake cowls ahead of the rear fenders
+      for (const side of LATERAL_SIDES) {
+        mountMesh(new THREE.BoxGeometry(0.08, 0.32, 0.56), vehicle.paint, body)
+          .position.set(side * (halfW * 0.99), spec.c + 0.31, -0.48);
+      }
+      // Split active rear wing with dual elements
+      for (const side of LATERAL_SIDES) {
+        const blade = mountMesh(new THREE.BoxGeometry(spec.W * 0.42, 0.045, 0.30), vehicle.paint, body);
+        blade.position.set(side * (spec.W * 0.26), spec.hr + 0.21, -halfL + 0.16);
+        blade.rotation.x = 0.12;
+        blade.rotation.z = side * -0.05;
+        mountMesh(new THREE.BoxGeometry(0.04, 0.22, 0.14), mats.trim, body)
+          .position.set(side * 0.38, spec.hr + 0.10, -halfL + 0.18);
+      }
+      // Low carbon front splitter
+      mountMesh(new THREE.BoxGeometry(spec.W * 0.94, 0.032, 0.22), mats.trim, body)
+        .position.set(0, spec.c + 0.03, halfL + 0.06);
+      return;
+    }
+
+    if (kind === 'apex') {
+      // Extended front carbon splitter and twin corner dive-plane canards
+      mountMesh(new THREE.BoxGeometry(spec.W * 1.0, 0.032, 0.28), mats.trim, body)
+        .position.set(0, spec.c + 0.028, halfL + 0.10);
+      for (const side of LATERAL_SIDES) {
+        const canard = mountMesh(new THREE.BoxGeometry(0.14, 0.024, 0.26), mats.trim, body);
+        canard.position.set(side * (halfW * 0.96), spec.c + 0.17, halfL - 0.14);
+        canard.rotation.z = side * 0.28;
+        canard.rotation.y = side * -0.18;
+      }
+
+      // Roof air scoop and Le Mans dorsal shark fin
+      mountMesh(new THREE.BoxGeometry(0.28, 0.13, 0.54), vehicle.paint, body)
+        .position.set(0, spec.roofY + 0.06, spec.roofF - 0.30);
+      mountMesh(new THREE.BoxGeometry(0.20, 0.08, 0.06), mats.trim, body)
+        .position.set(0, spec.roofY + 0.065, spec.roofF - 0.02);
+      const fin = mountMesh(new THREE.BoxGeometry(0.036, 0.24, 1.05), mats.trim, body);
+      fin.position.set(0, spec.hr + 0.21, -halfL + 0.86);
+      fin.rotation.x = 0.22;
+
+      // Swan-neck GT rear wing
+      const mainWing = mountMesh(new THREE.BoxGeometry(spec.W * 1.02, 0.048, 0.34), mats.trim, body);
+      mainWing.position.set(0, spec.hr + 0.36, -halfL + 0.12);
+      mainWing.rotation.x = 0.10;
+      for (const side of LATERAL_SIDES) {
+        mountMesh(new THREE.BoxGeometry(0.035, 0.22, 0.42), vehicle.paint, body)
+          .position.set(side * (spec.W * 0.51), spec.hr + 0.34, -halfL + 0.12);
+        // Swan-neck pylon rising behind and curving over the top of the wing
+        mountMesh(new THREE.BoxGeometry(0.038, 0.38, 0.12), mats.trim, body)
+          .position.set(side * 0.36, spec.hr + 0.20, -halfL + 0.22);
+        mountMesh(new THREE.BoxGeometry(0.042, 0.05, 0.22), mats.trim, body)
+          .position.set(side * 0.36, spec.hr + 0.39, -halfL + 0.15);
+      }
+
+      // Central rear rain light
+      if (!mats.rainLight) {
+        mats.rainLight = new THREE.MeshStandardMaterial({
+          color: 0x660000, emissive: 0xff1020, emissiveIntensity: 3.5, roughness: 0.2
+        });
+      }
+      mountMesh(new THREE.BoxGeometry(0.08, 0.09, 0.04), mats.rainLight, body, false)
+        .position.set(0, spec.c + 0.11, -halfL - 0.06);
       return;
     }
 

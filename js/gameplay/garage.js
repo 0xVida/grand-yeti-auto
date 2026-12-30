@@ -3,7 +3,7 @@
 // Garage: the Snowline Motors showroom, the cars Lofi buys there, and the four-bay garage next to his house.
 
 const Fuel = (() => {
-  const TANK = { sport: 420, muscle: 390, suv: 360, van: 420, sedan: 540, police: 540, taxi: 600 }; // seconds at full throttle
+  const TANK = { sport: 420, coupe: 440, rally: 400, hyper: 350, apex: 320, muscle: 390, suv: 360, van: 420, sedan: 540, police: 540, taxi: 600 }; // seconds at full throttle
   const PRICE = 80;   // an empty tank to a full one
   const LOW = 0.15;
   const RESERVE = 0.04; // a mission never leaves him stranded
@@ -75,13 +75,17 @@ const Fuel = (() => {
 
 const Garage = (() => {
   const MODELS = [
-    { id: 'van', type: 'van', price: 1800, about: 'Slow, tough, carries four' },
-    { id: 'sedan', type: 'sedan', price: 2600, about: 'Sensible, easy on fuel' },
-    { id: 'suv', type: 'suv', price: 4200, about: 'Heavy, wins every crash' },
-    { id: 'muscle', type: 'muscle', price: 6000, about: 'Loud V8, loves to slide' },
-    { id: 'sport', type: 'sport', price: 8500, about: 'Quick and sticks to the road' },
-    { id: 'muscleX', type: 'muscle', name: 'Avalanche Midnight', price: 11000, about: 'Tuned engine, all bite', speed: 1.13, accel: 1.22, grip: 1.05 },
-    { id: 'sportX', type: 'sport', name: 'Glacier GT-S', price: 16000, about: 'The fastest car in Frost City', speed: 1.16, accel: 1.28, grip: 1.08 }
+    { id: 'van', type: 'van', price: 5500, about: 'Slow, tough, carries four' },
+    { id: 'sedan', type: 'sedan', price: 7500, about: 'Sensible, easy on fuel' },
+    { id: 'suv', type: 'suv', price: 12000, about: 'Heavy, wins every crash' },
+    { id: 'muscle', type: 'muscle', price: 16000, about: 'Loud V8, loves to slide' },
+    { id: 'coupe', type: 'coupe', price: 18500, about: 'Wide grand tourer with sharp balance' },
+    { id: 'sport', type: 'sport', price: 22000, about: 'Quick and sticks to the road' },
+    { id: 'rally', type: 'rally', price: 26000, about: 'AWD snow weapon with relentless grip' },
+    { id: 'muscleX', type: 'muscle', name: 'Avalanche Midnight', price: 32000, about: 'Tuned engine, all bite', speed: 1.13, accel: 1.22, grip: 1.05 },
+    { id: 'sportX', type: 'sport', name: 'Glacier GT-S', price: 38000, about: 'Track-tuned GT with extra punch', speed: 1.16, accel: 1.28, grip: 1.08 },
+    { id: 'hyper', type: 'hyper', price: 48000, about: 'Mid-engine V12 built for raw speed' },
+    { id: 'apex', type: 'apex', price: 75000, about: 'Track flagship, fastest car in Frost City' }
   ].map((m) => ({ name: VEHICLE_TYPES[m.type].name, speed: 1, accel: 1, grip: 1, ...m }));
   const COLORS = [
     ['Ice White', 0xe2eef8], ['Midnight Black', 0x0f1318], ['Gunmetal', 0x46505c], ['Patrol Blue', 0x1e3a8a],
@@ -273,7 +277,7 @@ const Garage = (() => {
         d.mesh.scale.y = Math.max(0.05, 1 - d.open);
       }
       const d = this.dealer();
-      if (d && !this.display && Math.hypot(at.x - d.x, at.z - d.z) < 70) this.show(model('sportX'), 0xc81e1e);
+      if (d && !this.display && Math.hypot(at.x - d.x, at.z - d.z) < 70) this.show(model('apex'), 0xc81e1e);
       this.turn(dt);
       if (this.look && !Shops.menuState && !Cutscene.active) this.closeShowroom();
       for (const c of this.cars) {

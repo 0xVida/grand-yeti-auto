@@ -569,6 +569,7 @@ const YetiPhone = {
       Police.clear(false);
       Sound.sting && Sound.sting('pass');
       g.hud.notify('LES-YETI: "Relax, I wiped your plates off Frost Patrol radar."');
+      if (typeof SideGigs !== 'undefined') SideGigs.complete('call_les', g);
       this.syncLiveUI();
     } else if (action.startsWith('car:')) {
       const modelKey = action.split(':')[1];
@@ -599,6 +600,7 @@ const YetiPhone = {
       PhoneApps.waypoint = { id: 'car', x: kerb.x, z: kerb.z, name: summoned.name || summoned.spec.name, color: 'pin' };
       Sound.sting && Sound.sting('pickup');
       g.hud.notify(`${summoned.name || summoned.spec.name} is waiting at the curb, ${Math.round(Math.hypot(kerb.x - hero.pos.x, kerb.z - hero.pos.z))} m away. Follow the GPS.`);
+      if (typeof SideGigs !== 'undefined') SideGigs.complete('yetiride', g);
       this.toggle(false);
     } else if (action === 'taxi:cancel') {
       if (!this.fare) return;
@@ -639,6 +641,7 @@ const YetiPhone = {
       Missions.target = { x: pickup.x, z: pickup.z, color: 'taxi' };
       Sound.sting && Sound.sting('pickup');
       g.hud.notify(`ICE CAB: Pick up passenger in ${pickup.zone}!`);
+      if (typeof SideGigs !== 'undefined') SideGigs.complete('cab_shift', g);
       this.syncLiveUI();
       this.toggle(false);
     }
@@ -871,7 +874,12 @@ const YetiPhone = {
       if (this._syncAccum >= 0.25) {
         this._syncAccum = 0;
         this.syncLiveUI();
-        if (this.screen === 'jobs' && this._jobs !== Missions.index) { this._jobs = Missions.index; PhoneApps.drawJobs(); }
+        const gigCount = typeof SideGigs !== 'undefined' ? SideGigs.countDone() : 0;
+        if (this.screen === 'jobs' && (this._jobs !== Missions.index || this._gigCount !== gigCount)) {
+          this._jobs = Missions.index;
+          this._gigCount = gigCount;
+          PhoneApps.drawJobs();
+        }
       }
     }
 
