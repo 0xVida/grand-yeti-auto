@@ -143,7 +143,7 @@
       <div id="fc-newgame" hidden role="dialog" aria-modal="true" aria-labelledby="fc-newgame-title">
         <div class="fc-settings-box">
           <div class="fc-settings-head"><span id="fc-newgame-title">Start over?</span></div>
-          <p class="fc-newgame-text">Your saved game will be erased: cash, weapons, outfits and missions.</p>
+          <p class="fc-newgame-text">Your local save (story, cash, garage, and outfits) will reset. Any NFTs already minted stay safely in your Sui wallet; disconnect first if you want a fresh wallet.</p>
           <div class="fc-newgame-row">
             <button type="button" id="fc-newgame-back" class="fc-set-toggle">KEEP MY GAME</button>
             <button type="button" id="fc-newgame-yes" class="fc-set-toggle fc-newgame-yes">START OVER</button>
@@ -154,7 +154,7 @@
       <div id="fc-wallet-gate" hidden role="dialog" aria-modal="true" aria-labelledby="fc-wg-title">
         <div class="fc-settings-box fc-wg-box">
           <div class="fc-settings-head">
-            <span id="fc-wg-title">Sui Account</span>
+            <span id="fc-wg-title">Sign in with Sui</span>
             <button type="button" id="fc-wg-close" aria-label="Close">Back</button>
           </div>
           <div class="fc-wg-body">
@@ -165,9 +165,8 @@
               <button type="button" id="fc-wg-recover" class="fc-wg-link" hidden>Restore passkey from another device</button>
             </div>
             <p id="fc-wg-msg" class="fc-wg-msg" role="status"></p>
-            <div class="fc-wg-foot">
-              <button type="button" id="fc-wg-skip" class="fc-wg-skip">Play offline for now</button>
-              <button type="button" id="fc-wg-signout" class="fc-wg-skip" hidden>Disconnect</button>
+            <div class="fc-wg-foot" id="fc-wg-foot" hidden>
+              <button type="button" id="fc-wg-signout" class="fc-wg-skip">Disconnect account</button>
             </div>
           </div>
         </div>

@@ -370,7 +370,6 @@ const Game = (() => {
 
   function bindHomeScreenWidgets(engine, savedData, qualitySelect) {
     let vaultInst = null;
-    let vaultSkipped = false;
     let pendingLaunch = null;
 
     const acctStatus = U.el('fc-account-status');
@@ -381,7 +380,7 @@ const Game = (() => {
     const wgGoogle = U.el('fc-wg-google');
     const wgRecover = U.el('fc-wg-recover');
     const wgMsg = U.el('fc-wg-msg');
-    const wgSkip = U.el('fc-wg-skip');
+    const wgFoot = U.el('fc-wg-foot');
     const wgSignout = U.el('fc-wg-signout');
 
     const shortAddr = (a) => (a && a.length > 14 ? `${a.slice(0, 6)}...${a.slice(-4)}` : a || '');
@@ -394,9 +393,9 @@ const Game = (() => {
           acctStatus.classList.add('is-linked');
           acctBtn.textContent = 'Account';
         } else {
-          acctStatus.textContent = 'Sui Testnet · Offline';
+          acctStatus.textContent = 'Sui Testnet · Not signed in';
           acctStatus.classList.remove('is-linked');
-          acctBtn.textContent = 'Connect Sui';
+          acctBtn.textContent = 'Sign in';
         }
       }
       if (vaultInst) {
@@ -406,7 +405,7 @@ const Game = (() => {
         }
         if (wgGoogle) wgGoogle.hidden = !vaultInst.hasGoogle;
         if (wgRecover) wgRecover.hidden = !(vaultInst.hasPasskey && !vaultInst.knowsPasskey());
-        if (wgSignout) wgSignout.hidden = !(door && door.address);
+        if (wgFoot) wgFoot.hidden = !(door && door.address);
       }
     };
 
@@ -436,7 +435,6 @@ const Game = (() => {
     const openWalletGate = async (afterConnect) => {
       pendingLaunch = afterConnect || null;
       if (wgMsg) { wgMsg.textContent = ''; wgMsg.classList.remove('is-err'); }
-      if (wgSkip) wgSkip.textContent = afterConnect ? 'Play offline for now' : 'Close';
       if (wgModal) wgModal.hidden = false;
       await ensureVault();
       refreshAccountUi();
@@ -477,19 +475,11 @@ const Game = (() => {
         if (wgMsg) wgMsg.textContent = 'Disconnected.';
       });
     }
-    if (wgSkip) {
-      wgSkip.addEventListener('click', () => {
-        const next = pendingLaunch;
-        if (next) vaultSkipped = true;
-        closeWalletGate();
-        if (next) next();
-      });
-    }
 
     const launch = () => engine.start();
     const launchWithAccount = () => {
       const linked = !!(vaultInst && vaultInst.door && vaultInst.door.address);
-      if (!linked && !vaultSkipped && typeof window.loadFrostVault === 'function' && wgModal) {
+      if (!linked && typeof window.loadFrostVault === 'function' && wgModal) {
         openWalletGate(launch);
         return;
       }
