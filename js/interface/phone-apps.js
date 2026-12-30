@@ -139,11 +139,17 @@ const PhoneApps = (() => {
         rides.insertBefore(lift, rides.firstChild);
       }
       // A close button that is always in reach, and a tap beside the phone puts it away
+      const closePhone = (e) => {
+        if (e) { e.preventDefault(); e.stopPropagation(); }
+        YetiPhone.toggle(false);
+      };
       const close = html('<button type="button" class="fc-phone-x" aria-label="Close phone">&times;</button>');
-      close.addEventListener('click', (e) => { e.stopPropagation(); YetiPhone.toggle(false); });
+      close.addEventListener('click', closePhone);
+      close.addEventListener('touchend', closePhone, { passive: false });
       phone.appendChild(close);
-      this.shade = html('<div id="fc-phone-shade" hidden></div>');
-      this.shade.addEventListener('click', () => YetiPhone.toggle(false));
+      this.shade = html('<div id="fc-phone-shade" role="button" aria-label="Close phone" hidden></div>');
+      this.shade.addEventListener('click', closePhone);
+      this.shade.addEventListener('touchend', closePhone, { passive: false });
       phone.parentNode.insertBefore(this.shade, phone);
       this.buildCamera();
     },

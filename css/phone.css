@@ -196,10 +196,11 @@
 
 #fc-phone-homebar { flex: none; height: 20px; border: none; background: none; }
 #fc-phone-homebar span { display: block; width: 96px; height: 4px; margin: 0 auto; background: var(--dim); }
-.fc-phone-x { position: absolute; right: 10px; top: 10px; z-index: 14; width: 46px; height: 34px; border: none; border-radius: 0 17px 0 3px; background: var(--ink); font-size: 27px !important; line-height: 30px !important; }
+.fc-phone-x { position: absolute; right: 10px; top: 10px; z-index: 30; width: 46px; height: 34px; border: none; border-radius: 0 17px 0 6px; background: rgba(19, 33, 58, 0.92); color: #fff; font-size: 27px !important; line-height: 30px !important; cursor: pointer; touch-action: manipulation; }
 .fc-phone-statusbar { padding-right: 56px; }
-#fc-phone-shade { position: fixed; inset: 0; z-index: 24; background: rgba(5, 8, 11, 0.6); pointer-events: auto; }
+#fc-phone-shade { position: fixed; inset: 0; z-index: 24; background: rgba(5, 8, 11, 0.6); pointer-events: auto; cursor: pointer; touch-action: manipulation; }
 #fc-phone-shade[hidden] { display: none; }
+body.is-phoning #fc-hud { z-index: 35; }
 
 /* ---- camera viewfinder */
 #fc-finder { position: fixed; inset: 0; z-index: 40; touch-action: none; cursor: move; }
@@ -234,7 +235,7 @@ body.is-mobile #fc-phone {
 }
 @keyframes fc-phone-turn { from { opacity: 0; transform: translate(-50%, -45%); } to { opacity: 1; transform: translate(-50%, -50%); } }
 body.is-mobile .fc-phone-screen { border-radius: 18px; }
-body.is-mobile .fc-phone-x { right: 7px; top: 7px; width: 56px; height: 44px; border-radius: 0 18px 0 3px; line-height: 38px !important; }
+body.is-mobile .fc-phone-x { right: 7px; top: 7px; width: 56px; height: 44px; border-radius: 0 18px 0 8px; background: rgba(125, 211, 252, 0.22); border-left: 1px solid rgba(125, 211, 252, 0.4); border-bottom: 1px solid rgba(125, 211, 252, 0.4); color: #fff; line-height: 38px !important; }
 body.is-mobile .fc-phone-statusbar { padding: 4px 68px 0 18px; justify-content: flex-start; gap: 16px; }
 body.is-mobile #fc-phone-homebar { height: 15px; }
 

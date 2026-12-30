@@ -347,7 +347,7 @@ const TouchControls = (() => {
     _bindSurfaceListeners() {
       const isInteractiveTarget = (node) => {
         if (!node || typeof node.closest !== 'function') return false;
-        return !!node.closest('.fc-tc-btn, #fc-interact, #fc-radar-frame, #fc-weapon, #fc-radio, #fc-phone, #fc-pause, #fc-start, #shop-menu, .fc-modal, #fc-mapwrap, #fc-lesson');
+        return !!node.closest('.fc-tc-btn, #fc-interact, #fc-radar-frame, #fc-weapon, #fc-radio, #fc-phone, #fc-phone-shade, #fc-pause, #fc-start, #shop-menu, .fc-modal, #fc-mapwrap, #fc-lesson');
       };
 
       const onTouchStart = (evt) => {
