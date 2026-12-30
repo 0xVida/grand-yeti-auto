@@ -476,7 +476,10 @@ const Game = (() => {
       });
     }
 
-    const launch = () => engine.start();
+    const launch = () => {
+      engine.start();
+      if (engine.hydrateFromWallet) engine.hydrateFromWallet();
+    };
     const launchWithAccount = () => {
       const linked = !!(vaultInst && vaultInst.door && vaultInst.door.address);
       if (!linked && typeof window.loadFrostVault === 'function' && wgModal) {
@@ -779,6 +782,7 @@ const Game = (() => {
               onChain: this.onChain,
               onChainPendingBurns: this.onChainPendingBurns,
               completedMissionLog: this.completedMissionLog,
+              gameRunId: this.gameRunId || (this.gameRunId = Date.now().toString(36)),
               lofiVip: this.lofiVip
             };
         localStorage.setItem(SAVE_KEY, JSON.stringify(payload));
@@ -827,8 +831,41 @@ const Game = (() => {
       this.onChain = record.onChain || null;
       this.onChainPendingBurns = Array.isArray(record.onChainPendingBurns) ? record.onChainPendingBurns : [];
       this.completedMissionLog = Array.isArray(record.completedMissionLog) ? record.completedMissionLog : [];
+      this.gameRunId = record.gameRunId || Date.now().toString(36);
       this.lofiVip = record.lofiVip || null;
       if (this.lofiVip && this.lofiVip.verified) this.placeVipCar();
+    },
+
+    // Hydrate in-game state from the connected Sui Testnet wallet for the active runId only.
+    async hydrateFromWallet() {
+      if (typeof window.loadFrostVault !== 'function' || typeof window.loadFrostAssets !== 'function') return;
+      try {
+        const [vMod, aMod] = await Promise.all([window.loadFrostVault(), window.loadFrostAssets()]);
+        const vault = vMod && vMod.default ? vMod.default : vMod;
+        if (!vault || !vault.door || !vault.door.address || !aMod.isConfigured()) return;
+        if (!this.gameRunId) this.gameRunId = Date.now().toString(36);
+        const portfolio = await aMod.fetchPortfolio(vault, undefined, this.gameRunId);
+        if (!portfolio) return;
+
+        // Unlock weapons minted in this run
+        if (this.player && this.player.owned && Array.isArray(portfolio.weapons)) {
+          for (const w of portfolio.weapons) {
+            const kind = String(w.kind || '').toLowerCase();
+            if (kind && Object.prototype.hasOwnProperty.call(this.player.owned, kind)) {
+              this.player.owned[kind] = true;
+            }
+          }
+        }
+        // Apply on-chain hero car paint if minted in this run
+        const heroObj = (portfolio.vehicles || []).find((v) => String(v.plate || '').toLowerCase().endsWith('-gt'));
+        if (heroObj && heroObj.paint_hex && this.heroCar && this.heroCar.setColor) {
+          const parsed = parseInt(String(heroObj.paint_hex).replace('#', ''), 16);
+          if (!Number.isNaN(parsed)) {
+            this.heroCarColor = parsed;
+            this.heroCar.setColor(parsed);
+          }
+        }
+      } catch (_) {}
     },
 
     // ---- Save-Synced On-Chain Economy & $LOFI Holder VIP ----
@@ -841,23 +878,28 @@ const Game = (() => {
     },
 
     buildOnChainSnapshot() {
+      if (!this.gameRunId) this.gameRunId = Date.now().toString(36);
+      const runTag = String(this.gameRunId).toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 12);
       const hex = (c) => {
         if (typeof c === 'string') return c.startsWith('#') ? c.toLowerCase() : `#${c.toLowerCase()}`;
         return '#' + (Math.max(0, Math.round(Number(c) || 0)) & 0xffffff).toString(16).padStart(6, '0');
       };
       const look = (this.player && this.player.look) || {};
-      const accessory = look.halo ? 'halo' : look.ninjaBand ? 'ninja_band' : look.cap ? 'cap' : look.shades ? 'shades' : look.chain ? 'chain' : 'none';
+      const rawAcc = look.halo ? 'halo' : look.ninjaBand ? 'ninja_band' : look.cap ? 'cap' : look.shades ? 'shades' : look.chain ? 'chain' : 'none';
+      const accessory = `${rawAcc}|run:${runTag}`;
       const weaponNames = { pistol: 'FROST PISTOL', smg: 'FROST SMG', shotgun: 'ICE SHOTGUN', rifle: 'GLACIER RIFLE' };
       const ownedWeapons = Object.entries((this.player && this.player.owned) || {})
         .filter(([k, has]) => has && k !== 'fist' && weaponNames[k])
-        .map(([k]) => ({ kind: k, label: weaponNames[k] }));
+        .map(([k]) => ({ kind: k, label: `${weaponNames[k]}|run:${runTag}` }));
       const wardrobe = typeof Shops !== 'undefined' && Shops.getOwnedWardrobe ? Shops.getOwnedWardrobe() : ['jersey'];
 
       return {
+        runId: runTag,
         cash: Math.max(0, Math.round(this.cash || 0)),
         heroCar: {
           model: (this.heroCar && this.heroCar.name) || 'Glacier GT',
           paintHex: hex(this.heroCarColor !== undefined ? this.heroCarColor : 0x0ea5e9),
+          plate: `R-${runTag.toUpperCase()}-GT`,
           onChainId: (this.onChain && this.onChain.heroCarId) || null,
           wrecked: !!(this.heroCar && (this.heroCar.destroyed || this.heroCar.sunk))
         },
@@ -866,7 +908,7 @@ const Game = (() => {
           model: Garage.nameOf(c),
           paintHex: hex(c.color),
           bay: c.bay,
-          plate: c.plate || null,
+          plate: `R-${runTag.toUpperCase()}-B${c.bay}`,
           onChainId: c.onChainId || null,
           hijacked: !!c.hijacked,
           wrecked: !!(c.wrecked || (c.veh && (c.veh.destroyed || c.veh.sunk)))
@@ -880,7 +922,10 @@ const Game = (() => {
         },
         wardrobe,
         weapons: ownedWeapons,
-        completedMissions: Array.isArray(this.completedMissionLog) ? this.completedMissionLog.slice() : []
+        completedMissions: (Array.isArray(this.completedMissionLog) ? this.completedMissionLog : []).map((m) => ({
+          ...m,
+          title: String(m.title || '').includes('|run:') ? m.title : `${m.title}|run:${runTag}`
+        }))
       };
     },
 
@@ -1071,6 +1116,7 @@ const Game = (() => {
       this.onChain = null;
       this.onChainPendingBurns = [];
       this.completedMissionLog = [];
+      this.gameRunId = Date.now().toString(36);
       this.lofiVip = null;
       Garage.clear();
       CabRide.reset();

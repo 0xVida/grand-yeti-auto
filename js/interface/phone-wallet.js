@@ -58,7 +58,8 @@ const PhoneWallet = (() => {
         this.draw();
       });
       if (this.assetsMod && this.assetsMod.fetchPortfolio) {
-        this.assetsMod.fetchPortfolio(this.vault).then((p) => {
+        const runId = typeof Game !== 'undefined' ? Game.gameRunId : '';
+        this.assetsMod.fetchPortfolio(this.vault, undefined, runId).then((p) => {
           this.portfolio = p;
           this.draw();
         }, () => {});
