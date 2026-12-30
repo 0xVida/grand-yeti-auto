@@ -40,16 +40,16 @@ function loadSponsorSigner(rawKey) {
   const key = String(rawKey || '').trim();
   if (!key) return null;
   if (key === cachedKeyStr && cachedSigner) return cachedSigner;
-  const { schema, secretKey } = decodeSuiPrivateKey(key);
+  const { scheme, secretKey } = decodeSuiPrivateKey(key);
   let signer;
-  if (schema === 'ED25519') {
+  if (scheme === 'ED25519') {
     signer = Ed25519Keypair.fromSecretKey(secretKey);
-  } else if (schema === 'Secp256k1') {
+  } else if (scheme === 'Secp256k1') {
     signer = Secp256k1Keypair.fromSecretKey(secretKey);
-  } else if (schema === 'Secp256r1') {
+  } else if (scheme === 'Secp256r1') {
     signer = Secp256r1Keypair.fromSecretKey(secretKey);
   } else {
-    throw new Error(`Unsupported key scheme: ${schema}`);
+    throw new Error(`Unsupported key scheme: ${scheme}`);
   }
   cachedKeyStr = key;
   cachedSigner = signer;
