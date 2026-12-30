@@ -334,7 +334,17 @@ const PhoneApps = (() => {
         g.setPaused(true);
         press('[data-fc-tab="controls"]');
       });
-      box.querySelector('[data-save]').addEventListener('click', (e) => { e.stopPropagation(); g.save(); g.hud.notify('Game saved'); });
+      box.querySelector('[data-save]').addEventListener('click', async (e) => {
+        e.stopPropagation();
+        const btn = e.currentTarget;
+        g.save();
+        btn.disabled = true;
+        btn.textContent = 'Syncing to Sui…';
+        const sync = g.syncOnChain ? await g.syncOnChain() : null;
+        btn.disabled = false;
+        btn.textContent = 'Save game';
+        g.hud.notify(sync && sync.synced ? `Saved & synced ${sync.actions} change${sync.actions === 1 ? '' : 's'} to Sui` : 'Game saved');
+      });
     },
 
     // ------------------------------------------------------------ camera

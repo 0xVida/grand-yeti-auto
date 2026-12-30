@@ -1,5 +1,5 @@
 // YetiPay mobile banking & on-chain garage UI for Yeti OS (FrostBank · Sui Testnet + Mainnet $LOFI VIP).
-// Delegates Testnet SUI to wallet/vault.js, Save-Synced $YETI/NFTs to wallet/assets.js,
+// Delegates wallet sessions to wallet/vault.js, Save-Synced $YETI/NFTs to wallet/assets.js
 // and read-only Mainnet $LOFI holder verification to wallet/lofi-vip.js.
 
 const PhoneWallet = (() => {
@@ -15,12 +15,12 @@ const PhoneWallet = (() => {
     assetsMod: null,
     vipMod: null,
     portfolio: null,
-    page: 'main',
+    page: 'assets',
     busy: '',
     trouble: '',
     good: '',
     lastTxUrl: '',
-    draft: { to: '', amount: '', vipAddr: '' },
+    draft: { vipAddr: '' },
 
     async start() {
       if (!this.vault) {
@@ -52,16 +52,15 @@ const PhoneWallet = (() => {
 
     look() {
       if (!this.vault || !this.vault.door) return;
-      this.vault.refresh().then(() => { this.draw(); }, (e) => {
-        console.error(e);
-        this.trouble = 'RPC timeout — displayed balance may be stale.';
-        this.draw();
-      });
       if (this.assetsMod && this.assetsMod.fetchPortfolio) {
         this.assetsMod.fetchPortfolio(this.vault).then((p) => {
           this.portfolio = p;
           this.draw();
-        }, () => {});
+        }, (e) => {
+          console.error(e);
+          this.trouble = 'RPC timeout. Displayed balance may be stale.';
+          this.draw();
+        });
       }
     },
 
@@ -100,10 +99,8 @@ const PhoneWallet = (() => {
         this.drawDoors(box);
       } else {
         this.drawTabs(box, true);
-        if (this.page === 'assets') this.drawAssets(box);
-        else if (this.page === 'get') this.drawGet(box);
-        else if (this.page === 'send') this.drawPay(box);
-        else this.drawMain(box);
+        if (this.page === 'account') this.drawAccount(box);
+        else this.drawAssets(box);
       }
       if (this.good) {
         const g = make('p', 'fc-w-good', this.good);
@@ -129,10 +126,10 @@ const PhoneWallet = (() => {
     drawTabs(box, connected) {
       const bar = make('div', 'fc-w-tabs');
       const items = connected
-        ? [['main', 'SUI'], ['assets', 'Assets'], ['vip', '$LOFI VIP']]
-        : [['main', 'YetiPay'], ['vip', '$LOFI VIP']];
+        ? [['assets', '$YETI'], ['account', 'Wallet'], ['vip', '$LOFI VIP']]
+        : [['assets', 'YetiPay'], ['vip', '$LOFI VIP']];
       for (const [id, label] of items) {
-        const active = (id === 'main' && (this.page === 'main' || this.page === 'send' || this.page === 'get')) || this.page === id;
+        const active = (id === 'assets' && this.page !== 'account' && this.page !== 'vip') || this.page === id;
         const b = this.button(label, `fc-w-tab${active ? ' is-on' : ''}`, () => this.turn(id));
         bar.appendChild(b);
       }
@@ -150,13 +147,12 @@ const PhoneWallet = (() => {
     turn(page) {
       this.page = page;
       this.trouble = this.good = '';
-      if (page !== 'send') this.draft.to = this.draft.amount = '';
       this.draw();
     },
 
     drawDoors(box) {
       const v = this.vault;
-      box.appendChild(make('p', 'fc-job-tip', 'YetiPay · FrostBank mobile banking on Sui Testnet. Sync your $YETI cash, rides, weapons, fits, and badges on save.'));
+      box.appendChild(make('p', 'fc-job-tip', 'YetiPay · FrostBank on Sui Testnet. Sync your $YETI cash, rides, weapons, fits and badges when you save.'));
       const connect = (label, open) => this.job(label, async () => { await open(); this.page = 'assets'; this.look(); });
       if (v.hasPasskey) {
         box.appendChild(this.button(
@@ -178,30 +174,34 @@ const PhoneWallet = (() => {
         'p',
         'fc-ios-footnote',
         v.hasGoogle
-          ? 'Passkey uses WebAuthn in this browser. Google uses Enoki zkLogin and creates a separate Sui address.'
-          : 'Passkey uses WebAuthn in this browser. Keep it saved — it is the only key to this address.'
+          ? 'Passkey uses WebAuthn in this browser. Google uses Enoki zkLogin and creates a separate Sui address. Gas is sponsored (0 SUI needed).'
+          : 'Passkey uses WebAuthn in this browser. Gas is sponsored (0 SUI needed).'
       ));
     },
 
-    drawMain(box) {
+    drawAccount(box) {
       const v = this.vault;
-      const top = make('div', 'fc-w-top');
-      top.appendChild(make('span', '', 'YetiPay · Testnet SUI (Gas)'));
-      const sum = make('b', '', v.mist === null ? '…' : v.format(v.mist));
-      sum.appendChild(make('i', '', 'SUI'));
-      top.appendChild(sum);
-      box.appendChild(top);
+      const code = make('canvas', 'fc-w-qr');
+      box.appendChild(code);
+      v.qr(code);
+      box.appendChild(make('p', 'fc-w-address', v.address));
       const row = make('div', 'fc-w-row');
-      row.appendChild(this.button('Send', 'fc-mini-btn is-cab', () => this.turn('send')));
-      row.appendChild(this.button('Receive', 'fc-mini-btn', () => this.turn('get')));
+      row.appendChild(this.button('Copy address', 'fc-mini-btn is-cab', () => {
+        navigator.clipboard.writeText(v.address).then(() => { this.good = 'Address copied'; this.draw(); }, () => {});
+      }));
+      const explorerLink = make('a', 'fc-mini-btn', 'SuiScan ↗');
+      Object.assign(explorerLink, {
+        href: `https://suiscan.xyz/testnet/account/${v.address}`,
+        target: '_blank',
+        rel: 'noopener'
+      });
+      row.appendChild(explorerLink);
       box.appendChild(row);
-      const faucetLink = make('a', 'fc-mini-btn fc-w-wide fc-w-free', 'Claim Testnet SUI');
-      Object.assign(faucetLink, { href: v.faucet(), target: '_blank', rel: 'noopener' });
-      box.appendChild(faucetLink);
+      box.appendChild(make('p', 'fc-ios-footnote', 'Gas is sponsored by FrostBank (0 SUI needed). Saving the game mints and updates your $YETI cash and NFTs on Sui Testnet.'));
       box.appendChild(this.button('Sign out', 'fc-w-link', () => {
         v.close();
         this.portfolio = null;
-        this.turn('main');
+        this.turn('assets');
         v.prepareGoogle().then(() => this.draw(), () => {});
       }));
     },
@@ -213,12 +213,16 @@ const PhoneWallet = (() => {
       const plan = mod && snap ? mod.planSaveSync(snap, synced) : null;
       const configured = mod ? mod.isConfigured() : false;
       const port = this.portfolio || { yeti: (synced && synced.syncedYeti) || 0, vehicles: [], outfits: [], weapons: [], badges: [] };
+      const inGameCash = snap ? Math.max(0, Math.round(snap.cash || 0)) : 0;
 
       const top = make('div', 'fc-w-top fc-w-top-assets');
-      top.appendChild(make('span', '', 'On-Chain Vault · YetiCoin ($YETI)'));
+      top.appendChild(make('span', '', 'On-Chain Balance · YetiCoin'));
       const sum = make('b', '', Number(port.yeti || 0).toLocaleString('en-US'));
       sum.appendChild(make('i', '', '$YETI'));
       top.appendChild(sum);
+      if (inGameCash !== Number(port.yeti || 0)) {
+        top.appendChild(make('span', '', `In-game cash: $${inGameCash.toLocaleString('en-US')} (sync on save)`));
+      }
       box.appendChild(top);
 
       // Compact 4-tile on-chain inventory strip
@@ -250,7 +254,7 @@ const PhoneWallet = (() => {
         if (plan.summaryLines.length > 6) ul.appendChild(make('li', '', `+${plan.summaryLines.length - 6} more changes`));
         queue.appendChild(ul);
       } else {
-        queue.appendChild(make('p', 'fc-ios-footnote', 'Your street cash, garage, fits, weapons, and badges match Sui Testnet.'));
+        queue.appendChild(make('p', 'fc-ios-footnote', 'Your street cash, garage, fits, weapons and badges match Sui Testnet.'));
       }
       box.appendChild(queue);
 
@@ -258,8 +262,8 @@ const PhoneWallet = (() => {
         box.appendChild(make('p', 'fc-ios-footnote', 'Preview mode: publish move/ to Sui Testnet and set VITE_FROST_PACKAGE_ID & VITE_YETI_TREASURY_ID in .env to broadcast Save PTBs.'));
       }
 
-      const ctaLabel = plan && plan.starterPack ? 'Claim Starter Car & Fit' : 'Save & Sync to Sui';
-      const syncBtn = this.button(ctaLabel, 'fc-primary-cta', () => this.job('Signing Save PTB', async () => {
+      const ctaLabel = plan && plan.starterPack ? 'Claim Starter Pack & Sync' : 'Save & Sync to Sui';
+      const syncBtn = this.button(ctaLabel, 'fc-primary-cta', () => this.job('Syncing to Sui', async () => {
         if (!mod || !plan || plan.totalActions === 0) {
           this.good = 'Already up to date on Sui Testnet.';
           return;
@@ -346,45 +350,6 @@ const PhoneWallet = (() => {
         }));
       }
       box.appendChild(make('p', 'fc-ios-footnote', 'Read-only check against fullnode.mainnet.sui.io. Never asks for your Mainnet keys.'));
-    },
-
-    drawGet(box) {
-      const v = this.vault;
-      const code = make('canvas', 'fc-w-qr');
-      box.appendChild(code);
-      v.qr(code);
-      box.appendChild(make('p', 'fc-w-address', v.address));
-      box.appendChild(this.button('Copy address', 'fc-primary-cta', () => { navigator.clipboard.writeText(v.address).then(() => { this.good = 'Address copied'; this.draw(); }, () => {}); }));
-      box.appendChild(make('p', 'fc-ios-footnote', 'Testnet SUI only. Never send mainnet funds to this address.'));
-      box.appendChild(this.button('Back', 'fc-w-link', () => this.turn('main')));
-    },
-
-    drawPay(box) {
-      const v = this.vault;
-      box.appendChild(make('p', 'fc-job-tip', 'On-chain transfers are permanent. Verify the destination address before sending.'));
-      const field = (name, label, mode) => {
-        const wrap = make('label', 'fc-w-field', label);
-        const input = make('input');
-        Object.assign(input, { name, value: this.draft[name], autocomplete: 'off', spellcheck: false, inputMode: mode });
-        input.addEventListener('input', () => { this.draft[name] = input.value; });
-        for (const type of ['keydown', 'keyup']) input.addEventListener(type, (e) => { e.stopPropagation(); if (type === 'keydown' && e.key === 'Enter') submit(); });
-        wrap.appendChild(input);
-        box.appendChild(wrap);
-      };
-      const submit = () => this.job('Confirm in the browser prompt', async () => {
-        const mist = v.parse(this.draft.amount);
-        const to = this.draft.to.trim();
-        if (!mist) throw new Error('Enter a valid SUI amount (e.g. 1 or 0.5).');
-        if (!v.isAddress(to)) throw new Error('Enter a valid 66-character Sui address.');
-        await v.pay(to, mist);
-        this.turn('main');
-        this.good = `Sent ${v.format(mist)} SUI.`;
-        this.look();
-      });
-      field('to', 'Destination address', 'text');
-      field('amount', `Amount (Available: ${v.mist === null ? '…' : v.format(v.mist)} SUI)`, 'decimal');
-      box.appendChild(this.button('Send', 'fc-primary-cta', submit));
-      box.appendChild(this.button('Back', 'fc-w-link', () => this.turn('main')));
     }
   };
 })();

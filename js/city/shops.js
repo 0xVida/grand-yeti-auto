@@ -2497,10 +2497,11 @@ const Shops = {
             const garaged = Garage.captureParkedHijack(g);
             Garage.parkAll();
             g.save();
+            if (g.syncOnChain) g.syncOnChain({ silent: true });
             Sound.sting && Sound.sting('pass');
             g.hud.banner('GAME SAVED', garaged ? `Garaged ${Garage.nameOf(garaged)} · +6h` : '+6 Hours · Full Health', 'pass', 2.8);
             g.hud.notify(garaged
-              ? `Garaged ${Garage.nameOf(garaged)} & saved! Open YetiPay → Assets to sync on Sui.`
+              ? `Garaged ${Garage.nameOf(garaged)} & saved! Check YetiPay → $YETI for Sui sync.`
               : "Rested at Lofi's House (+6h · Full HP · Game Saved)");
           } });
         } else {

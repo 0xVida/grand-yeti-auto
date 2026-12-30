@@ -253,21 +253,24 @@ const Game = (() => {
     if (saveBtn) {
       const defaultSaveLabel = saveBtn.textContent || 'SAVE GAME';
       let saveFlashTimer = null;
-      saveBtn.addEventListener('click', () => {
+      saveBtn.addEventListener('click', async () => {
         engine.save();
-        engine.hud.notify('Progress saved');
-        saveBtn.textContent = 'GAME SAVED ✓';
+        if (saveFlashTimer) { clearTimeout(saveFlashTimer); saveFlashTimer = null; }
+        saveBtn.textContent = 'SYNCING TO SUI…';
         saveBtn.classList.add('is-active');
-        if (saveFlashTimer) clearTimeout(saveFlashTimer);
+        const sync = await engine.syncOnChain();
+        const label = sync && sync.synced ? 'SAVED & SYNCED ✓' : 'GAME SAVED ✓';
+        saveBtn.textContent = label;
+        engine.hud.notify(sync && sync.synced ? `Saved & synced ${sync.actions} change${sync.actions === 1 ? '' : 's'} to Sui` : 'Progress saved');
         saveFlashTimer = setTimeout(() => {
           saveBtn.textContent = defaultSaveLabel;
           saveBtn.classList.remove('is-active');
           saveFlashTimer = null;
-        }, 1800);
+        }, 2200);
         const summary = U.el('fc-pause-stat');
         if (summary && engine.player) {
           const district = World.zoneName(engine.player.pos.x, engine.player.pos.z);
-          summary.textContent = `GAME SAVED ✓ · $${Math.round(engine.cash).toLocaleString()} · ${district} · ${U.fmtTime(Env.hours)}`;
+          summary.textContent = `${label} · $${Math.round(engine.cash).toLocaleString()} · ${district} · ${U.fmtTime(Env.hours)}`;
         }
       });
     }
@@ -1028,6 +1031,36 @@ const Game = (() => {
       prev.lastSyncedAt = Date.now();
       this.onChain = prev;
       this.save();
+    },
+
+    async syncOnChain(opts = {}) {
+      if (this._syncingChain) return { synced: false, busy: true };
+      if (!window.loadFrostVault || !window.loadFrostAssets) return { synced: false };
+      this._syncingChain = true;
+      try {
+        const [vaultMod, assetsMod] = await Promise.all([window.loadFrostVault(), window.loadFrostAssets()]);
+        const vault = vaultMod && vaultMod.default;
+        if (!vault || !assetsMod || !assetsMod.isConfigured()) return { synced: false };
+        if (!vault.door) await vault.resume();
+        if (!vault.door) return { synced: false };
+        if (opts.silent && vault.door.kind === 'passkey') return { synced: false, needsGesture: true };
+        if (typeof Garage !== 'undefined' && Garage.captureParkedHijack) Garage.captureParkedHijack(this);
+        const plan = assetsMod.planSaveSync(this.buildOnChainSnapshot(), this.onChain);
+        if (!plan || plan.totalActions === 0) return { synced: false, upToDate: true };
+        const res = await assetsMod.executeSaveSync(vault, plan);
+        this.commitOnChainSync(plan, res);
+        if (typeof PhoneWallet !== 'undefined') {
+          PhoneWallet.portfolio = res.portfolio;
+          PhoneWallet.lastTxUrl = res.explorerUrl;
+          if (PhoneWallet.draw) PhoneWallet.draw();
+        }
+        return { synced: true, actions: plan.totalActions, digest: res.digest };
+      } catch (e) {
+        if (!opts.silent) console.warn('On-chain save sync skipped:', e && e.message ? e.message : e);
+        return { synced: false, error: e };
+      } finally {
+        this._syncingChain = false;
+      }
     },
 
     // VIP $LOFI Frost Supercar parked outside Lofi's House for verified Mainnet $LOFI holders.
