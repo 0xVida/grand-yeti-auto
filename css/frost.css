@@ -346,7 +346,8 @@ body.is-loaded #fc-postcard-stage {
   color: #06121f;
 }
 
-#fc-settings-close {
+#fc-settings-close,
+#fc-wg-close {
   padding: 5px 14px;
   background: transparent;
   border: 1px solid var(--fc-brass-dim);
@@ -359,7 +360,8 @@ body.is-loaded #fc-postcard-stage {
   transition: background 0.15s ease, color 0.15s ease;
 }
 
-#fc-settings-close:hover {
+#fc-settings-close:hover,
+#fc-wg-close:hover {
   background: var(--fc-brass);
   color: #06121f;
 }
@@ -3083,15 +3085,40 @@ body.is-mobile *::after {
   background: rgba(4, 11, 22, 0.78);
 }
 #fc-wallet-gate[hidden] { display: none; }
-.fc-wg-box { width: min(420px, 94vw); }
-.fc-wg-body { padding: 16px 20px 18px; display: flex; flex-direction: column; gap: 12px; }
-.fc-wg-copy { margin: 0; font-size: 14px; line-height: 1.45; color: #cde2f5; }
-.fc-wg-actions { display: flex; flex-direction: column; gap: 8px; }
-.fc-wg-primary { width: 100%; padding: 12px 14px; background: #0ea5e9 !important; color: #041220 !important; font-weight: 800; }
-.fc-wg-google { width: 100%; padding: 11px 14px; background: #1e293b !important; color: #f8fafc !important; border: 1px solid rgba(148, 163, 184, 0.35); }
-.fc-wg-link { align-self: flex-start; padding: 2px 0; border: 0; background: none; color: #7dd3fc; font: 600 12.5px/1.3 'Space Grotesk', system-ui, sans-serif; text-decoration: underline; cursor: pointer; }
-.fc-wg-msg { margin: 0; min-height: 18px; font-size: 13px; color: #7dd3fc; }
+.fc-wg-box { width: min(440px, 92vw); }
+.fc-wg-body { padding: 2px 0 0; display: flex; flex-direction: column; gap: 14px; }
+.fc-wg-copy { margin: 0; font: 500 14.5px/1.45 'Space Grotesk', system-ui, sans-serif; color: #cde2f5; }
+.fc-wg-actions { display: flex; flex-direction: column; gap: 10px; }
+.fc-wg-primary {
+  width: 100%;
+  padding: 12px 16px;
+  border: 1px solid #7dd3fc;
+  background: #0ea5e9 !important;
+  color: #041220 !important;
+  font: 800 14px/1 'Chakra Petch', system-ui, sans-serif;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background 0.15s ease, transform 0.12s ease;
+}
+.fc-wg-primary:hover { background: #38bdf8 !important; }
+.fc-wg-google {
+  width: 100%;
+  padding: 11px 16px;
+  border: 1px solid rgba(125, 211, 252, 0.35);
+  background: rgba(15, 34, 58, 0.9) !important;
+  color: #f0f9ff !important;
+  font: 700 14px/1 'Chakra Petch', system-ui, sans-serif;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+.fc-wg-google:hover { background: rgba(24, 52, 86, 0.95) !important; border-color: #7dd3fc; }
+.fc-wg-link { align-self: flex-start; padding: 2px 0; border: 0; background: none; color: #7dd3fc; font: 600 13px/1.3 'Space Grotesk', system-ui, sans-serif; text-decoration: underline; cursor: pointer; }
+.fc-wg-msg { margin: 0; min-height: 18px; font: 600 13px/1.35 'Space Grotesk', system-ui, sans-serif; color: #7dd3fc; }
+.fc-wg-msg:empty { display: none; }
 .fc-wg-msg.is-err { color: #fda4af; }
-.fc-wg-foot { display: flex; justify-content: space-between; align-items: center; padding-top: 6px; border-top: 1px solid rgba(148, 163, 184, 0.2); }
+.fc-wg-foot { display: flex; justify-content: flex-end; align-items: center; padding-top: 10px; border-top: 1px solid rgba(125, 211, 252, 0.2); }
 .fc-wg-skip { padding: 4px 0; border: 0; background: none; color: #94a3b8; font: 600 13px/1 'Space Grotesk', system-ui, sans-serif; cursor: pointer; }
 .fc-wg-skip:hover { color: #e2f2ff; }
