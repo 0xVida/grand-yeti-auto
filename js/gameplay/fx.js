@@ -216,6 +216,7 @@ const ParticlePool = class {
   }
 
   update(dt) {
+    if (this.n === 0) return;
     let writeIdx = 0;
     const outPos = this.posAttr.array;
     const outSize = this.sizeAttr.array;
@@ -279,9 +280,14 @@ const ParticlePool = class {
 
     this.n = writeIdx;
     this.geo.setDrawRange(0, writeIdx);
-    this.posAttr.needsUpdate = true;
-    this.sizeAttr.needsUpdate = true;
-    this.tintAttr.needsUpdate = true;
+    if (writeIdx > 0) {
+      this.posAttr.updateRange.count = writeIdx * 3;
+      this.sizeAttr.updateRange.count = writeIdx;
+      this.tintAttr.updateRange.count = writeIdx * 4;
+      this.posAttr.needsUpdate = true;
+      this.sizeAttr.needsUpdate = true;
+      this.tintAttr.needsUpdate = true;
+    }
   }
 }
 
@@ -410,6 +416,12 @@ const Effects = {
     this._fpM = new THREE.Matrix4();
     this._fpS = new THREE.Matrix4();
     this._fpZero = new THREE.Matrix4().makeScale(0, 0, 0);
+    this._tmpVec = new THREE.Vector3();
+    this._tracersDirty = false;
+    this._fpLayers = [
+      [this.fpHoleMesh, this.fpHoleAge, this.fpHoleMax],
+      [this.fpTrackMesh, this.fpTrackAge, this.fpTrackMax]
+    ];
 
     for (let i = 0; i < this.fpHoleMax; i++) this.fpHoleMesh.setMatrixAt(i, this._fpZero);
     for (let i = 0; i < this.fpTrackMax; i++) this.fpTrackMesh.setMatrixAt(i, this._fpZero);
@@ -571,10 +583,18 @@ const Effects = {
   },
 
   flash(origin, hexColor, peakIntensity, radius, duration) {
-    const pool = this.lights.slice(0, this.lit);
-    let chosen = pool.find((entry) => entry.t >= entry.dur);
-    if (!chosen) {
-      chosen = pool.reduce((best, cur) => (cur.t / cur.dur > best.t / best.dur ? cur : best));
+    const limit = Math.min(this.lit, this.lights.length);
+    if (limit <= 0) return;
+    let chosen = null;
+    for (let i = 0; i < limit; i++) {
+      const entry = this.lights[i];
+      if (entry.t >= entry.dur) {
+        chosen = entry;
+        break;
+      }
+      if (!chosen || entry.t / entry.dur > chosen.t / chosen.dur) {
+        chosen = entry;
+      }
     }
     chosen.l.position.copy(origin);
     chosen.l.color.setHex(hexColor);
@@ -595,22 +615,40 @@ const Effects = {
       const offX = Math.cos(heading) * halfWidth;
       const offZ = -Math.sin(heading) * halfWidth;
 
-      this.skidPos.set(
-        [
-          prev.x - offX, prev.y, prev.z - offZ,
-          prev.x + offX, prev.y, prev.z + offZ,
-          px + offX, groundY, pz + offZ,
-          px - offX, groundY, pz - offZ
-        ],
-        slot * 12
-      );
+      const p0 = slot * 12;
+      this.skidPos[p0] = prev.x - offX;
+      this.skidPos[p0 + 1] = prev.y;
+      this.skidPos[p0 + 2] = prev.z - offZ;
+      this.skidPos[p0 + 3] = prev.x + offX;
+      this.skidPos[p0 + 4] = prev.y;
+      this.skidPos[p0 + 5] = prev.z + offZ;
+      this.skidPos[p0 + 6] = px + offX;
+      this.skidPos[p0 + 7] = groundY;
+      this.skidPos[p0 + 8] = pz + offZ;
+      this.skidPos[p0 + 9] = px - offX;
+      this.skidPos[p0 + 10] = groundY;
+      this.skidPos[p0 + 11] = pz - offZ;
+
       const clampedAlpha = U.clamp(intensity, 0.2, 1);
-      this.skidAlpha.set([prev.a, prev.a, clampedAlpha, clampedAlpha], slot * 4);
+      const a0 = slot * 4;
+      this.skidAlpha[a0] = prev.a;
+      this.skidAlpha[a0 + 1] = prev.a;
+      this.skidAlpha[a0 + 2] = clampedAlpha;
+      this.skidAlpha[a0 + 3] = clampedAlpha;
+
       this.skidGeo.attributes.position.needsUpdate = true;
       this.skidGeo.attributes.alpha.needsUpdate = true;
-      this.lastSkid.set(wheelKey, { x: px, y: groundY, z: pz, a: clampedAlpha });
-    } else if (!prev || stepDist >= 3) {
+      prev.x = px;
+      prev.y = groundY;
+      prev.z = pz;
+      prev.a = clampedAlpha;
+    } else if (!prev) {
       this.lastSkid.set(wheelKey, { x: px, y: groundY, z: pz, a: U.clamp(intensity, 0.2, 1) });
+    } else if (stepDist >= 3) {
+      prev.x = px;
+      prev.y = groundY;
+      prev.z = pz;
+      prev.a = U.clamp(intensity, 0.2, 1);
     }
   },
 
@@ -659,9 +697,16 @@ const Effects = {
 
   tracer(startPt, endPt) {
     this.tracerI = (this.tracerI + 1) % this.tracerMax;
-    const slot = this.tracerI;
-    this.tracerPos.set([startPt.x, startPt.y, startPt.z, endPt.x, endPt.y, endPt.z], slot * 6);
-    this.tracerAge[slot] = 0;
+    const o = this.tracerI * 6;
+    this.tracerPos[o] = startPt.x;
+    this.tracerPos[o + 1] = startPt.y;
+    this.tracerPos[o + 2] = startPt.z;
+    this.tracerPos[o + 3] = endPt.x;
+    this.tracerPos[o + 4] = endPt.y;
+    this.tracerPos[o + 5] = endPt.z;
+    this.tracerAge[this.tracerI] = 0;
+    this._tracersDirty = true;
+    this.tracers.geometry.attributes.position.needsUpdate = true;
   },
 
   muzzle(origin, aimDir) {
@@ -1071,7 +1116,8 @@ const Effects = {
         0.8
       );
     }
-    this.flash(new THREE.Vector3(origin.x, origin.y + 2, origin.z), 0xff8830, 60, 60, 0.6);
+    this._tmpVec.set(origin.x, origin.y + 2, origin.z);
+    this.flash(this._tmpVec, 0xff8830, 60, 60, 0.6);
     this.fires.push({ pos: origin.clone(), t: 12 });
 
     const groundY = typeof World !== 'undefined' && World.groundAt ? World.groundAt(origin.x, origin.z) : origin.y;
@@ -1118,19 +1164,31 @@ const Effects = {
     this.smoke.mat.uniforms.ptScale.value = projScale;
     this.glow.mat.uniforms.ptScale.value = projScale;
 
-    for (let idx = 0; idx < this.tracerMax; idx++) {
-      this.tracerAge[idx] += dt;
-      const glow = Math.max(0, 1 - this.tracerAge[idx] / 0.08) * 3;
-      this.tracerCol.set(
-        [glow, glow * 0.85, glow * 0.5, glow * 0.6, glow * 0.4, glow * 0.2],
-        idx * 6
-      );
+    if (this._tracersDirty) {
+      let anyAlive = false;
+      const col = this.tracerCol;
+      for (let idx = 0; idx < this.tracerMax; idx++) {
+        const prevAge = this.tracerAge[idx];
+        if (prevAge >= 0.08 && col[idx * 6] === 0) continue;
+        const nextAge = prevAge + dt;
+        this.tracerAge[idx] = nextAge;
+        const glow = nextAge < 0.08 ? (1 - nextAge / 0.08) * 3 : 0;
+        if (glow > 0) anyAlive = true;
+        const o = idx * 6;
+        col[o] = glow;
+        col[o + 1] = glow * 0.85;
+        col[o + 2] = glow * 0.5;
+        col[o + 3] = glow * 0.6;
+        col[o + 4] = glow * 0.4;
+        col[o + 5] = glow * 0.2;
+      }
+      this.tracers.geometry.attributes.color.needsUpdate = true;
+      this._tracersDirty = anyAlive;
     }
-    this.tracers.geometry.attributes.position.needsUpdate = true;
-    this.tracers.geometry.attributes.color.needsUpdate = true;
 
     // Modulate intensity without flipping visibility to avoid shader recompilation
-    for (const slot of this.lights) {
+    for (let i = 0; i < this.lights.length; i++) {
+      const slot = this.lights[i];
       slot.t += dt;
       slot.l.intensity = slot.t < slot.dur ? slot.peak * (1 - slot.t / slot.dur) : 0;
     }
@@ -1140,7 +1198,8 @@ const Effects = {
       ember.t -= dt;
       if (Math.random() < 0.8) this.fire(ember.pos, U.clamp(ember.t / 6, 0.4, 1.4));
       if (Math.random() < 0.3) {
-        this.engineSmoke(new THREE.Vector3(ember.pos.x, ember.pos.y + 1.5, ember.pos.z), true);
+        this._tmpVec.set(ember.pos.x, ember.pos.y + 1.5, ember.pos.z);
+        this.engineSmoke(this._tmpVec, true);
       }
       if (ember.t <= 0) this.fires.splice(idx, 1);
     }
@@ -1258,23 +1317,25 @@ const Effects = {
     }
 
     // Expire snow hollows and tracked prints after 18 seconds
-    const printLayers = [
-      [this.fpHoleMesh, this.fpHoleAge, this.fpHoleMax],
-      [this.fpTrackMesh, this.fpTrackAge, this.fpTrackMax]
-    ];
-    for (const [instMesh, ages, limit] of printLayers) {
-      if (!instMesh || !ages) continue;
-      let changed = false;
-      for (let idx = 0; idx < limit; idx++) {
-        if (ages[idx] < 18) {
-          ages[idx] += dt;
-          if (ages[idx] >= 18) {
-            instMesh.setMatrixAt(idx, this._fpZero);
-            changed = true;
+    if (this._fpLayers) {
+      for (let li = 0; li < this._fpLayers.length; li++) {
+        const layer = this._fpLayers[li];
+        const instMesh = layer[0];
+        const ages = layer[1];
+        const limit = layer[2];
+        if (!instMesh || !ages) continue;
+        let changed = false;
+        for (let idx = 0; idx < limit; idx++) {
+          if (ages[idx] < 18) {
+            ages[idx] += dt;
+            if (ages[idx] >= 18) {
+              instMesh.setMatrixAt(idx, this._fpZero);
+              changed = true;
+            }
           }
         }
+        if (changed) instMesh.instanceMatrix.needsUpdate = true;
       }
-      if (changed) instMesh.instanceMatrix.needsUpdate = true;
     }
   }
 };

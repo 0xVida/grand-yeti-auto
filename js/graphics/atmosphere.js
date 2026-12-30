@@ -289,7 +289,7 @@ class EnvironmentProbeRig {
   }
 
   stepStreetProbe(focus, scene, skyMesh, cars, quality) {
-    if (!PostFX.enabled || quality === 'medium') return this.localRT;
+    if (!PostFX.enabled || quality === 'medium' || (typeof TouchControls !== 'undefined' && TouchControls.isPhone())) return this.localRT;
     if (!this.probe) {
       this.cube = new THREE.WebGLCubeRenderTarget(128, {
         type: THREE.HalfFloatType,
@@ -300,10 +300,10 @@ class EnvironmentProbeRig {
       this.probeFrame = 0;
     }
 
-    if (this.localRT && (++this.probeFrame % 6)) return this.localRT;
+    if (this.localRT && (++this.probeFrame % 12)) return this.localRT;
 
     if (this.probeFace === 0) {
-      if (this.localRT && this.probe.position.distanceTo(focus) < 9 && this.envRT === this.probeSky) {
+      if (this.localRT && this.probe.position.distanceTo(focus) < 24 && this.envRT === this.probeSky) {
         return this.localRT;
       }
       this.probeSky = this.envRT;
@@ -480,6 +480,9 @@ const Env = {
     }
 
     this.envTimer = 0;
+    this._lastBakeHour = -99;
+    this._lastBakeStorm = -1;
+    this._lastBakeNight = -1;
     this.update(0, new THREE.Vector3(0, 0, 0), true);
   },
 
@@ -570,8 +573,14 @@ const Env = {
     }
 
     this.envTimer -= deltaSec;
-    if (this._rig && (forceBake || this.envTimer <= 0)) {
-      this.envTimer = this.quality === 'low' ? 12 : 3;
+    const skyDrifted = Math.abs(this.hours - this._lastBakeHour) >= 0.32
+      || Math.abs(stormAmt - this._lastBakeStorm) >= 0.12
+      || Math.abs(nightLevel - this._lastBakeNight) >= 0.08;
+    if (this._rig && (forceBake || (this.envTimer <= 0 && skyDrifted))) {
+      this.envTimer = this.quality === 'low' ? 24 : 14;
+      this._lastBakeHour = this.hours;
+      this._lastBakeStorm = stormAmt;
+      this._lastBakeNight = nightLevel;
       this.envRT = this._rig.bakeSky(this.scene, this.hemi, this.scene.fog.color, nightLevel);
     }
   },

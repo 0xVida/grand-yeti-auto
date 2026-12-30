@@ -76,9 +76,10 @@ const Sharpness = {
   watch(dt, engine) {
     if (!this.active || dt > 0.5) return; // a hidden tab or a hitch says nothing about speed
     if (this.wait > 0) { this.wait -= dt; return; }
+    if (engine.elapsed - (engine.lastShotAt || -99) < 3) { this.frames = this.time = 0; return; }
     this.frames++;
     this.time += dt;
-    if (this.time < 1.5) return;
+    if (this.time < 2.5) return;
     const target = FrameRate.cap || 60;
     const fps = this.frames / this.time;
     this.frames = this.time = 0;
@@ -106,7 +107,7 @@ const Sharpness = {
   set(step, engine) {
     this.step = U.clamp(step, Math.min(this.floor, this.ceiling), this.STEPS.length - 1);
     this.calm = 0;
-    this.wait = 1;
+    this.wait = 4;
     engine.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.STEPS[this.step]));
     engine.onResize(); // the effects buffers follow the new size
   }
@@ -370,6 +371,7 @@ const Game = (() => {
 
   function bindHomeScreenWidgets(engine, savedData, qualitySelect) {
     let vaultInst = null;
+    let vaultPromise = null;
     let pendingLaunch = null;
 
     const acctStatus = U.el('fc-account-status');
@@ -409,19 +411,25 @@ const Game = (() => {
       }
     };
 
-    const ensureVault = async () => {
-      if (vaultInst) return vaultInst;
-      if (typeof window.loadFrostVault !== 'function') return null;
-      try {
-        const mod = await window.loadFrostVault();
-        vaultInst = mod && mod.default ? mod.default : mod;
-        if (vaultInst.ready) await vaultInst.ready();
-        if (!vaultInst.door && vaultInst.prepareGoogle) {
-          vaultInst.prepareGoogle().then(refreshAccountUi, () => {});
+    const ensureVault = () => {
+      if (vaultInst) return Promise.resolve(vaultInst);
+      if (vaultPromise) return vaultPromise;
+      if (typeof window.loadFrostVault !== 'function') return Promise.resolve(null);
+      vaultPromise = (async () => {
+        try {
+          const mod = await window.loadFrostVault();
+          vaultInst = mod && mod.default ? mod.default : mod;
+          if (!vaultInst.door && vaultInst.resume) await vaultInst.resume();
+          if (!vaultInst.door && vaultInst.prepareGoogle) {
+            vaultInst.prepareGoogle().then(refreshAccountUi, () => {});
+          }
+          refreshAccountUi();
+        } catch (_) {
+          vaultPromise = null;
         }
-        refreshAccountUi();
-      } catch (_) {}
-      return vaultInst;
+        return vaultInst;
+      })();
+      return vaultPromise;
     };
 
     // Warm up saved Passkey/Google session in the background on title load
@@ -480,8 +488,9 @@ const Game = (() => {
       engine.start();
       if (engine.hydrateFromWallet) engine.hydrateFromWallet();
     };
-    const launchWithAccount = () => {
-      const linked = !!(vaultInst && vaultInst.door && vaultInst.door.address);
+    const launchWithAccount = async () => {
+      const v = await ensureVault();
+      const linked = !!(v && v.door && v.door.address);
       if (!linked && typeof window.loadFrostVault === 'function' && wgModal) {
         openWalletGate(launch);
         return;
@@ -579,6 +588,8 @@ const Game = (() => {
       pauseMusicSlider.addEventListener('input', () => { setMusicSlider.value = pauseMusicSlider.value; });
     }
 
+    // Default-sprint preference toggle
+    try { engine.autoSprint = localStorage.getItem(AUTOSPRINT_KEY) === '1'; } catch (_) { engine.autoSprint = false; }
     const setSprintBtn = U.el('fc-set-autosprint');
     const syncSetSprintBtn = () => {
       if (!setSprintBtn) return;
@@ -667,8 +678,7 @@ const Game = (() => {
       });
     }
 
-    // Default-sprint preference toggle
-    engine.autoSprint = localStorage.getItem(AUTOSPRINT_KEY) === '1';
+    // Pause-menu default-sprint toggle
     const autoSprintBtn = U.el('fc-autosprint');
     if (autoSprintBtn) {
       const refreshLabel = () => {
@@ -844,7 +854,15 @@ const Game = (() => {
         const vault = vMod && vMod.default ? vMod.default : vMod;
         if (!vault || !vault.door || !vault.door.address || !aMod.isConfigured()) return;
         if (!this.gameRunId) this.gameRunId = Date.now().toString(36);
-        const portfolio = await aMod.fetchPortfolio(vault, undefined, this.gameRunId);
+        const knownIds = new Set();
+        if (this.onChain) {
+          if (this.onChain.heroCarId) knownIds.add(this.onChain.heroCarId);
+          if (this.onChain.outfitId) knownIds.add(this.onChain.outfitId);
+          for (const g of Object.values(this.onChain.garageMap || {})) {
+            if (g && g.objectId) knownIds.add(g.objectId);
+          }
+        }
+        const portfolio = await aMod.fetchPortfolio(vault, undefined, this.gameRunId, knownIds);
         if (!portfolio) return;
 
         // Unlock weapons minted in this run
@@ -857,7 +875,11 @@ const Game = (() => {
           }
         }
         // Apply on-chain hero car paint if minted in this run
-        const heroObj = (portfolio.vehicles || []).find((v) => String(v.plate || '').toLowerCase().endsWith('-gt'));
+        const heroId = this.onChain && this.onChain.heroCarId;
+        const heroObj =
+          (heroId && (portfolio.vehicles || []).find((v) => v.objectId === heroId)) ||
+          (portfolio.vehicles || []).find((v) => String(v.plate || '').toLowerCase().endsWith('-gt')) ||
+          (this.onChain && this.onChain.starterClaimed && (portfolio.vehicles || []).find((v) => String(v.plate || '').toUpperCase() === 'LOFI-01' || Number(v.garage_slot) === 3));
         if (heroObj && heroObj.paint_hex && this.heroCar && this.heroCar.setColor) {
           const parsed = parseInt(String(heroObj.paint_hex).replace('#', ''), 16);
           if (!Number.isNaN(parsed)) {
@@ -1466,6 +1488,7 @@ const Game = (() => {
         Env.streetProbe(new THREE.Vector3(Safehouse.pos().x - 1.5, 0, Safehouse.pos().z + 17.5), this.scene, this.cars);
       }
       this.updateIntroCamera();
+      if (typeof gl.compile === 'function') gl.compile(this.scene, this.camera);
       this._renderFrame(0);
 
       await reportProgress(100, 'Ready');

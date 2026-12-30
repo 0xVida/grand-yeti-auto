@@ -356,6 +356,10 @@ export function buildSaveSyncTransaction({
     });
   }
 
+  if (tx.getData().commands.length === 0) {
+    throw new Error('Nothing new to sync on-chain.');
+  }
+
   return tx;
 }
 
@@ -363,33 +367,38 @@ export function formatRunTag(runId) {
   return String(runId || '').trim().toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 12);
 }
 
-export function belongsToRun(obj, runId) {
+export function belongsToRun(obj, runId, knownIds = null) {
   const tag = formatRunTag(runId);
   if (!tag) return true;
   if (!obj || typeof obj !== 'object') return false;
+  if (knownIds && obj.objectId) {
+    const hasId = knownIds instanceof Set ? knownIds.has(obj.objectId) : Array.isArray(knownIds) && knownIds.includes(obj.objectId);
+    if (hasId) return true;
+  }
   const plate = String(obj.plate || '').toLowerCase();
   if (plate.startsWith(`r-${tag}-`) || plate === `r-${tag}`) return true;
   const combined = `${obj.accessory || ''} ${obj.label || ''} ${obj.title || ''}`.toLowerCase();
   return combined.includes(`|run:${tag}`);
 }
 
-export function filterPortfolioByRun(portfolio, runId) {
+export function filterPortfolioByRun(portfolio, runId, knownIds = null) {
   if (!portfolio) return { configured: false, yeti: 0, vehicles: [], outfits: [], weapons: [], badges: [] };
   const tag = formatRunTag(runId);
   if (!tag) return portfolio;
+  const idSet = knownIds instanceof Set ? knownIds : Array.isArray(knownIds) ? new Set(knownIds) : null;
   return {
     ...portfolio,
-    vehicles: (portfolio.vehicles || []).filter((v) => belongsToRun(v, tag)),
-    outfits: (portfolio.outfits || []).filter((o) => belongsToRun(o, tag)),
-    weapons: (portfolio.weapons || []).filter((w) => belongsToRun(w, tag)),
-    badges: (portfolio.badges || []).filter((b) => belongsToRun(b, tag))
+    vehicles: (portfolio.vehicles || []).filter((v) => belongsToRun(v, tag, idSet)),
+    outfits: (portfolio.outfits || []).filter((o) => belongsToRun(o, tag, idSet)),
+    weapons: (portfolio.weapons || []).filter((w) => belongsToRun(w, tag, idSet)),
+    badges: (portfolio.badges || []).filter((b) => belongsToRun(b, tag, idSet))
   };
 }
 
 /**
  * Fetches live on-chain YetiCoin balance and owned Frost City NFTs from Sui Testnet.
  */
-export async function fetchPortfolio(vault, packageId = FROST_PACKAGE_ID, runId = '') {
+export async function fetchPortfolio(vault, packageId = FROST_PACKAGE_ID, runId = '', knownIds = null) {
   if (!vault || !vault.address || !packageId) {
     return { configured: isConfigured(packageId), yeti: 0, vehicles: [], outfits: [], weapons: [], badges: [] };
   }
@@ -419,7 +428,7 @@ export async function fetchPortfolio(vault, packageId = FROST_PACKAGE_ID, runId 
     weapons: mapObjects(weaponRes),
     badges: mapObjects(badgeRes)
   };
-  return runId ? filterPortfolioByRun(full, runId) : full;
+  return runId ? filterPortfolioByRun(full, runId, knownIds) : full;
 }
 
 /**
@@ -431,19 +440,26 @@ export async function executeSaveSync(vault, plan) {
     throw new Error('Testnet package not configured yet. Deploy move/ and set VITE_FROST_PACKAGE_ID & VITE_YETI_TREASURY_ID in .env.');
   }
 
+  let effectivePlan = plan;
   let yetiCoins = [];
   if (plan.yetiBurn > 0) {
     const coinsRes = await vault.client
       .listCoins({ owner: vault.address, coinType: coinTypeOf() })
       .catch(() => ({ objects: [] }));
-    const available = (coinsRes.objects || []).reduce((acc, c) => acc + Number(c.balance || 0), 0);
-    if (available >= plan.yetiBurn) {
-      yetiCoins = coinsRes.objects || [];
+    const coins = coinsRes.objects || [];
+    const available = coins.reduce((acc, c) => acc + Number(c.balance || 0), 0);
+    if (available > 0) {
+      yetiCoins = coins;
+      if (available < plan.yetiBurn) {
+        effectivePlan = { ...plan, yetiBurn: available };
+      }
+    } else {
+      effectivePlan = { ...plan, yetiBurn: 0 };
     }
   }
 
   const tx = buildSaveSyncTransaction({
-    plan,
+    plan: effectivePlan,
     sender: vault.address,
     packageId: FROST_PACKAGE_ID,
     treasuryId: YETI_TREASURY_ID,

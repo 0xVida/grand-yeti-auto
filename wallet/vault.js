@@ -37,6 +37,7 @@ const YetiPayVault = {
 
   // Restore previous session on app launch if credentials are cached.
   async resume() {
+    if (this.door) return true;
     const { last, passkey } = this._readStorage();
     if (last === 'passkey' && passkey) this._activatePasskeySession(this._hydratePasskey(passkey));
     if (last === 'google' && ENOKI_GOOGLE_READY) {
@@ -152,8 +153,9 @@ const YetiPayVault = {
 
     let sponsorPayer = null;
     if (opts && opts.sponsored) {
-      sponsorPayer = await fetchRelayPayer();
-      if (sponsorPayer) {
+      const candidate = await fetchRelayPayer();
+      if (candidate && candidate.toLowerCase() !== this.door.address.toLowerCase()) {
+        sponsorPayer = candidate;
         tx.setGasOwner(sponsorPayer);
         tx.setGasPayment([]);
       }
@@ -176,12 +178,18 @@ const YetiPayVault = {
     try { await rpcClient.executeTransaction({ transaction: rawBytes, signatures }); } catch (e) { submitErr = e; }
     let result;
     try {
-      result = await rpcClient.waitForTransaction({ digest, timeout: submitErr ? 15000 : 60000, include: { effects: true } });
+      result = await rpcClient.waitForTransaction({ digest, timeout: submitErr ? 8000 : 60000, include: { effects: true } });
     } catch (_) {
+      if (submitErr) {
+        throw submitErr instanceof Error ? submitErr : new Error(String(submitErr));
+      }
       throw new Error('Transaction confirmation timed out. Check your balance before retrying.');
     }
     const finalized = result.Transaction || result.FailedTransaction;
-    if (!finalized.status.success) throw new Error('Transaction failed on-chain. Only the gas fee was deducted.');
+    if (!finalized || !finalized.status || !finalized.status.success) {
+      const detail = finalized && finalized.status && finalized.status.error ? `: ${finalized.status.error}` : '';
+      throw new Error(`Transaction failed on-chain${detail}`);
+    }
     return digest;
   },
 

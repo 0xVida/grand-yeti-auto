@@ -7,7 +7,7 @@ import { fromBase64, normalizeSuiAddress } from '@mysten/sui/utils';
 
 const DEFAULT_MAX_BUDGET = 50_000_000n;
 const MAX_GAS_PRICE = 10_000n;
-const MAX_COMMANDS = 16;
+const MAX_COMMANDS = 24;
 const MAX_BODY_BYTES = 32 * 1024;
 const RATE_LIMIT_MAX = 30;
 const RATE_LIMIT_WINDOW_MS = 60_000;
@@ -168,24 +168,70 @@ export function checkRelayTicket(txBytes, payerAddr, allowedPkg, maxBudget = DEF
     return { ok: false, reason: `Too many commands (max ${MAX_COMMANDS})` };
   }
 
-  for (const cmd of commands) {
-    if (!cmd || cmd.$kind !== 'MoveCall' || !cmd.MoveCall) {
-      return { ok: false, reason: 'Only MoveCall commands are permitted' };
-    }
-    const mc = cmd.MoveCall;
-    let callPkg;
+  const hasYetiBurn = commands.some((cmd) => {
+    if (!cmd || cmd.$kind !== 'MoveCall' || !cmd.MoveCall) return false;
     try {
-      callPkg = normalizeSuiAddress(mc.package);
+      return (
+        normalizeSuiAddress(cmd.MoveCall.package) === expectedPkg &&
+        cmd.MoveCall.module === 'yeti_coin' &&
+        cmd.MoveCall.function === 'burn'
+      );
     } catch (_) {
-      return { ok: false, reason: 'Invalid MoveCall package' };
+      return false;
     }
-    if (callPkg !== expectedPkg) {
-      return { ok: false, reason: 'MoveCall targets disallowed package' };
+  });
+
+  const isInputArg = (arg) => !!arg && arg.$kind === 'Input';
+  const isGasCoinArg = (arg) => !!arg && arg.$kind === 'GasCoin';
+
+  for (const cmd of commands) {
+    if (!cmd) {
+      return { ok: false, reason: 'Invalid transaction command' };
     }
-    const allowedFns = ALLOWED_CALLS[mc.module];
-    if (!allowedFns || !allowedFns.has(mc.function)) {
-      return { ok: false, reason: `Disallowed MoveCall target ${mc.module}::${mc.function}` };
+    if (cmd.$kind === 'MoveCall' && cmd.MoveCall) {
+      const mc = cmd.MoveCall;
+      let callPkg;
+      try {
+        callPkg = normalizeSuiAddress(mc.package);
+      } catch (_) {
+        return { ok: false, reason: 'Invalid MoveCall package' };
+      }
+      if (callPkg !== expectedPkg) {
+        return { ok: false, reason: 'MoveCall targets disallowed package' };
+      }
+      const allowedFns = ALLOWED_CALLS[mc.module];
+      if (!allowedFns || !allowedFns.has(mc.function)) {
+        return { ok: false, reason: `Disallowed MoveCall target ${mc.module}::${mc.function}` };
+      }
+      if (Array.isArray(mc.arguments) && mc.arguments.some(isGasCoinArg)) {
+        return { ok: false, reason: 'MoveCall cannot reference GasCoin' };
+      }
+      continue;
     }
+
+    if (cmd.$kind === 'MergeCoins' && cmd.MergeCoins) {
+      if (!hasYetiBurn) {
+        return { ok: false, reason: 'MergeCoins is only permitted alongside yeti_coin::burn' };
+      }
+      const { destination, sources } = cmd.MergeCoins;
+      if (!isInputArg(destination) || !Array.isArray(sources) || sources.length === 0 || !sources.every(isInputArg)) {
+        return { ok: false, reason: 'MergeCoins must operate only on non-gas Input coin objects' };
+      }
+      continue;
+    }
+
+    if (cmd.$kind === 'SplitCoins' && cmd.SplitCoins) {
+      if (!hasYetiBurn) {
+        return { ok: false, reason: 'SplitCoins is only permitted alongside yeti_coin::burn' };
+      }
+      const { coin, amounts } = cmd.SplitCoins;
+      if (!isInputArg(coin) || !Array.isArray(amounts) || amounts.length !== 1 || !isInputArg(amounts[0])) {
+        return { ok: false, reason: 'SplitCoins must split a single amount from a non-gas Input coin' };
+      }
+      continue;
+    }
+
+    return { ok: false, reason: 'Only MoveCall and yeti_coin burn coin ops are permitted' };
   }
 
   return { ok: true };

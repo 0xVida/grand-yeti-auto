@@ -3028,9 +3028,18 @@ body.is-mobile *::after {
   bottom: auto;
   top: calc(100% + 8px);
 }
+#fc-guide-ring.is-right span {
+  left: auto;
+  right: 0;
+  transform: none;
+}
+#fc-guide-ring.is-left span {
+  left: 0;
+  transform: none;
+}
 @keyframes fc-guide-pulse {
   0%, 100% { transform: scale(1); }
-  50% { transform: scale(1.08); }
+  50% { transform: scale(1.04); }
 }
 
 /* Title screen Sui Account bar & onboarding modal */

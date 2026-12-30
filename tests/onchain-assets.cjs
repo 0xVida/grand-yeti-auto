@@ -241,7 +241,110 @@ const { boot } = require('./harness.cjs');
   });
   assert.equal(relay.checkRelayTicket(bigBudgetBytes, PAYER, PKG).ok, false, 'oversized gas budget rejected');
 
-  console.log('PASS onchain-assets.cjs: save-sync PTB planner, wreck burn on save, hijack garage mint, respray, gas relay checks, and $LOFI VIP supercar');
+  // 7. End-to-end buildSaveSyncTransaction + handleRelayRequest (starter pack & yetiBurn with merge/split)
+  const { Ed25519Keypair } = await import('@mysten/sui/keypairs/ed25519');
+  const { toBase64 } = await import('@mysten/sui/utils');
+  const sponsorKp = new Ed25519Keypair();
+  const sponsorAddr = sponsorKp.toSuiAddress();
+  const relayEnv = {
+    FROST_GAS_KEY: sponsorKp.getSecretKey(),
+    VITE_FROST_PACKAGE_ID: PKG
+  };
+
+  // GET /api/gas-relay returns sponsor payer
+  const getRes = await relay.handleRelayRequest('GET', '', '127.0.0.1', relayEnv);
+  assert.equal(getRes.status, 200);
+  assert.equal(getRes.body.payer, sponsorAddr);
+
+  // Starter pack via buildSaveSyncTransaction + handleRelayRequest
+  const starterTx = assets.buildSaveSyncTransaction({
+    plan: starterPlan,
+    sender: SENDER,
+    packageId: PKG,
+    treasuryId: sharedTreasury
+  });
+  starterTx.setGasOwner(sponsorAddr);
+  starterTx.setGasPayment([]);
+  starterTx.setGasBudget(25_000_000);
+  starterTx.setGasPrice(1_000);
+  starterTx.setExpiration({ None: true });
+  const starterBytes = await starterTx.build();
+  const starterRelayRes = await relay.handleRelayRequest(
+    'POST',
+    JSON.stringify({ txBytes: toBase64(starterBytes) }),
+    '127.0.0.1',
+    relayEnv
+  );
+  assert.equal(starterRelayRes.status, 200, `starter pack relay should pass: ${JSON.stringify(starterRelayRes.body)}`);
+  assert.equal(typeof starterRelayRes.body.sig, 'string');
+
+  // yetiBurn (MergeCoins + SplitCoins + yeti_coin::burn) via buildSaveSyncTransaction + handleRelayRequest
+  const burnPlan = assets.planSaveSync(
+    {
+      cash: 200,
+      heroCar: { model: 'Glacier GT', paintHex: '#0ea5e9', onChainId: HERO_OBJ, wrecked: false },
+      garageCars: [],
+      pendingBurns: [],
+      outfit: { style: 'jersey', furHex: '#f8fbff', accessory: 'chain', onChainId: OUTFIT_OBJ },
+      wardrobe: ['jersey'],
+      weapons: [],
+      completedMissions: []
+    },
+    synced
+  );
+  assert.equal(burnPlan.yetiBurn, 300);
+
+  const coinRef1 = Inputs.ObjectRef({ objectId: '0x' + '3'.repeat(64), version: '1', digest: '11111111111111111111111111111111' });
+  const coinRef2 = Inputs.ObjectRef({ objectId: '0x' + '4'.repeat(64), version: '1', digest: '11111111111111111111111111111111' });
+  const burnTx = assets.buildSaveSyncTransaction({
+    plan: burnPlan,
+    sender: SENDER,
+    packageId: PKG,
+    treasuryId: sharedTreasury,
+    yetiCoins: [{ objectId: coinRef1 }, { objectId: coinRef2 }]
+  });
+  burnTx.setGasOwner(sponsorAddr);
+  burnTx.setGasPayment([]);
+  burnTx.setGasBudget(25_000_000);
+  burnTx.setGasPrice(1_000);
+  burnTx.setExpiration({ None: true });
+  const burnBytes = await burnTx.build();
+  const burnRelayRes = await relay.handleRelayRequest(
+    'POST',
+    JSON.stringify({ txBytes: toBase64(burnBytes) }),
+    '127.0.0.1',
+    relayEnv
+  );
+  assert.equal(burnRelayRes.status, 200, `yetiBurn merge/split relay should pass: ${JSON.stringify(burnRelayRes.body)}`);
+  assert.equal(typeof burnRelayRes.body.sig, 'string');
+
+  // GasCoin split even alongside yeti_coin::burn MUST still be rejected
+  const gasSplitWithBurnBytes = await buildRelayTx((t) => {
+    const [stolen] = t.splitCoins(t.gas, [1000]);
+    t.moveCall({
+      target: `${PKG}::yeti_coin::burn`,
+      arguments: [t.object(sharedTreasury), stolen]
+    });
+  });
+  assert.equal(relay.checkRelayTicket(gasSplitWithBurnBytes, PAYER, PKG).ok, false, 'GasCoin split rejected even with yeti_coin::burn');
+
+  // Known IDs keep starter car & outfit visible when filtering by runId
+  const starterFiltered = assets.filterPortfolioByRun(
+    {
+      configured: true,
+      yeti: 500,
+      vehicles: [{ objectId: HERO_OBJ, plate: 'LOFI-01', paint_hex: '#e0408f' }],
+      outfits: [{ objectId: OUTFIT_OBJ, style: 'jersey', accessory: 'chain' }],
+      weapons: [],
+      badges: []
+    },
+    'run123',
+    new Set([HERO_OBJ, OUTFIT_OBJ])
+  );
+  assert.equal(starterFiltered.vehicles.length, 1, 'knownIds preserves starter car in run filter');
+  assert.equal(starterFiltered.outfits.length, 1, 'knownIds preserves starter outfit in run filter');
+
+  console.log('PASS onchain-assets.cjs: save-sync PTB planner, wreck burn on save, hijack garage mint, respray, gas relay checks, yetiBurn relay, and $LOFI VIP supercar');
   process.exit(0);
 })().catch((e) => {
   console.error('FAIL onchain-assets.cjs', e);

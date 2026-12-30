@@ -4,7 +4,7 @@
 
 const Lesson = (() => {
   const key = (id) => `<b>${Controls.hint(id)}</b>`;
-  const isTouch = () => (typeof TouchControls !== 'undefined' && !!TouchControls.active) || (typeof document !== 'undefined' && document.body && document.body.classList.contains('is-mobile'));
+  const isTouch = () => (typeof TouchControls !== 'undefined' && !!TouchControls.enabled) || (typeof document !== 'undefined' && document.body && document.body.classList.contains('is-mobile'));
   const SKIP = 0.9; // seconds the gamepad button is held
 
   const STEPS = [
@@ -49,7 +49,7 @@ const Lesson = (() => {
       },
       guide: (g) => {
         const hasGun = g && g.player && g.player.weapon === 'pistol';
-        if (!hasGun) return { sel: '#fc-weapon-box', label: isTouch() ? 'TAP FOR PISTOL' : 'CLICK PISTOL' };
+        if (!hasGun) return { sel: '#fc-weapon', label: isTouch() ? 'TAP FOR PISTOL' : 'CLICK PISTOL' };
         return isTouch() ? { sel: '[data-tc="fire"]', label: 'TAP TO SHOOT' } : null;
       },
       start: (g) => { g.player.ammo.pistol = Math.max(g.player.ammo.pistol || 0, 36); api.setBottles(true); },
@@ -195,12 +195,21 @@ const Lesson = (() => {
         ring.innerHTML = '<span></span>';
         document.body.appendChild(ring);
       }
+      const vw = window.innerWidth || 0;
+      const vh = window.innerHeight || 0;
       const pad = 10;
-      ring.style.left = `${rect.left - pad}px`;
-      ring.style.top = `${rect.top - pad}px`;
-      ring.style.width = `${rect.width + pad * 2}px`;
-      ring.style.height = `${rect.height + pad * 2}px`;
-      ring.classList.toggle('is-below', rect.top < 54);
+      const left = Math.max(4, rect.left - pad);
+      const top = Math.max(4, rect.top - pad);
+      const right = vw ? Math.min(vw - 4, rect.right + pad) : rect.right + pad;
+      const bottom = vh ? Math.min(vh - 4, rect.bottom + pad) : rect.bottom + pad;
+      ring.style.left = `${left}px`;
+      ring.style.top = `${top}px`;
+      ring.style.width = `${Math.max(24, right - left)}px`;
+      ring.style.height = `${Math.max(24, bottom - top)}px`;
+      ring.classList.toggle('is-below', top < 54);
+      const centerX = (left + right) * 0.5;
+      ring.classList.toggle('is-right', vw > 0 && centerX > vw - 110);
+      ring.classList.toggle('is-left', vw > 0 && centerX < 110);
       ring.firstElementChild.textContent = spec.label || 'TAP HERE';
       ring.classList.add('is-on');
     },

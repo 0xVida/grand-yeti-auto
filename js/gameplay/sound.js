@@ -201,9 +201,13 @@ const Radio = {
     const job = (async () => {
       try {
         const resp = await fetch(url);
-        if (!resp.ok) return null;
+        if (!resp.ok) {
+          this._cache.delete(url);
+          return null;
+        }
         return await this.c.decodeAudioData(await resp.arrayBuffer());
       } catch (_) {
+        this._cache.delete(url);
         return null;
       }
     })();
@@ -222,6 +226,10 @@ const Radio = {
     bpf.Q.value = 1.4;
     src.connect(bpf).connect(g).connect(this.A.sfx);
     this.A.env(g, now, 0.01, 0.14, 0.16);
+    src.onended = () => {
+      src.onended = null;
+      try { src.disconnect(); bpf.disconnect(); g.disconnect(); } catch (_) {}
+    };
     src.start(now);
     src.stop(now + 0.22);
   },
@@ -366,7 +374,7 @@ const Radio = {
     const st = this.station;
     const shouldSound = enabled && (!st.off || this.policeMode);
     const targetGain = shouldSound ? this.A.musicVolume * (1 - duckAmount * 0.55) : 0;
-    this.A.music.gain.setTargetAtTime(targetGain, this.c.currentTime, enabled ? 0.25 : 0.15);
+    this.A._setParam(this.A.music.gain, targetGain, this.c.currentTime, enabled ? 0.25 : 0.15);
 
     if (!enabled && prevActive) {
       this._stopAudioNodes();
@@ -827,6 +835,12 @@ const Sound = {
     return { src, gain, filter, pan };
   },
 
+  _setParam(param, target, now, timeConstant) {
+    if (param._lastTarget !== undefined && Math.abs(param._lastTarget - target) < 1e-4) return;
+    param._lastTarget = target;
+    param.setTargetAtTime(target, now, timeConstant);
+  },
+
   _playClip(buffer, { gain = 0.6, rate = 1.0, pan = 0, offset = 0, duration } = {}) {
     if (!this.ctx || !buffer) return;
     const ac = this.ctx;
@@ -837,20 +851,44 @@ const Sound = {
     const out = ac.createGain();
     out.gain.value = gain;
 
+    let panner = null;
     if (pan && ac.createStereoPanner) {
-      const panner = ac.createStereoPanner();
+      panner = ac.createStereoPanner();
       panner.pan.value = U.clamp(pan, -1, 1);
       src.connect(out).connect(panner).connect(this.sfx);
     } else {
       src.connect(out).connect(this.sfx);
     }
 
+    src.onended = () => {
+      src.onended = null;
+      try {
+        src.disconnect();
+        out.disconnect();
+        if (panner) panner.disconnect();
+      } catch (_) {}
+    };
+
     if (duration !== undefined) src.start(ac.currentTime, offset, duration);
     else src.start(ac.currentTime, offset);
   },
 
+  _maybeStartLoop(key) {
+    if (!this.ctx || !this.loops || !this.samples) return;
+    if (key === 'engineIdle' && !this.loops.idle && this.samples.engineIdle) {
+      this.loops.idle = this._startSampleLoop(this.samples.engineIdle, { filterHz: 950 });
+    } else if (key === 'engineAccel' && !this.loops.accel && this.samples.engineAccel) {
+      this.loops.accel = this._startSampleLoop(this.samples.engineAccel, { filterHz: 1800 });
+    } else if (key === 'carDrift' && !this.loops.drift && this.samples.carDrift) {
+      this.loops.drift = this._startSampleLoop(this.samples.carDrift, { loopStart: 0.25, loopEnd: 4.4 });
+    } else if (key === 'policeSiren' && !this.loops.siren && this.samples.policeSiren) {
+      this.loops.siren = this._startSampleLoop(this.samples.policeSiren, { panned: true });
+    }
+  },
+
   async loadSamples() {
-    if (typeof fetch === 'undefined') return;
+    if (typeof fetch === 'undefined' || this._samplesLoading) return;
+    this._samplesLoading = true;
     const fetchClip = async (path) => {
       try {
         const resp = await fetch(path);
@@ -861,35 +899,61 @@ const Sound = {
       }
     };
 
-    const sfxEntries = Object.entries(SFX_MANIFEST);
-    const sfxJobs = sfxEntries.map(async ([key, url]) => {
-      this.samples[key] = await fetchClip(url);
-    });
+    // Prioritize core footsteps, combat, and immediate vehicle SFX so first actions never stall,
+    // then decode remaining ambience/radio/impact clips in bounded background batches.
+    const priorityKeys = new Set([
+      'punchLight', 'punchHeavy', 'shotHeavy', 'shotAuto', 'shotSniper', 'reload',
+      'carDoor', 'engineStart', 'engineIdle', 'engineAccel'
+    ]);
 
-    const stepJobs = [];
+    const queue = [];
     for (let i = 1; i <= 5; i++) {
-      stepJobs.push(fetchClip(`assets/audio/steps/step_hard_${i}.ogg`).then((c) => c && this.samples.stepsHard.push(c)));
-      stepJobs.push(fetchClip(`assets/audio/steps/step_wood_${i}.ogg`).then((c) => c && this.samples.stepsWood.push(c)));
+      queue.push(async () => {
+        const c = await fetchClip(`assets/audio/steps/step_hard_${i}.ogg`);
+        if (c) this.samples.stepsHard.push(c);
+      });
+      queue.push(async () => {
+        const c = await fetchClip(`assets/audio/steps/step_wood_${i}.ogg`);
+        if (c) this.samples.stepsWood.push(c);
+      });
     }
     for (let i = 1; i <= 6; i++) {
-      stepJobs.push(fetchClip(`assets/audio/steps/step_snow_${i}.ogg`).then((c) => c && this.samples.stepsSnow.push(c)));
+      queue.push(async () => {
+        const c = await fetchClip(`assets/audio/steps/step_snow_${i}.ogg`);
+        if (c) this.samples.stepsSnow.push(c);
+      });
     }
 
-    await Promise.all([...sfxJobs, ...stepJobs]);
+    const secondaryEntries = [];
+    for (const [key, url] of Object.entries(SFX_MANIFEST)) {
+      if (priorityKeys.has(key)) {
+        queue.push(async () => {
+          this.samples[key] = await fetchClip(url);
+          this._maybeStartLoop(key);
+        });
+      } else {
+        secondaryEntries.push([key, url]);
+      }
+    }
+    for (const [key, url] of secondaryEntries) {
+      queue.push(async () => {
+        this.samples[key] = await fetchClip(url);
+        this._maybeStartLoop(key);
+      });
+    }
 
-    // Initialize real sampled continuous loops once decoded
-    if (this.samples.engineIdle) {
-      this.loops.idle = this._startSampleLoop(this.samples.engineIdle, { filterHz: 950 });
+    let cursor = 0;
+    const concurrency = 4;
+    const workers = [];
+    for (let w = 0; w < concurrency; w++) {
+      workers.push((async () => {
+        while (cursor < queue.length) {
+          const job = queue[cursor++];
+          await job();
+        }
+      })());
     }
-    if (this.samples.engineAccel) {
-      this.loops.accel = this._startSampleLoop(this.samples.engineAccel, { filterHz: 1800 });
-    }
-    if (this.samples.carDrift) {
-      this.loops.drift = this._startSampleLoop(this.samples.carDrift, { loopStart: 0.25, loopEnd: 4.4 });
-    }
-    if (this.samples.policeSiren) {
-      this.loops.siren = this._startSampleLoop(this.samples.policeSiren, { panned: true });
-    }
+    await Promise.all(workers);
   },
 
   update(frame) {
@@ -907,40 +971,40 @@ const Sound = {
 
       if (idleLoop) {
         const idleRate = 0.85 + rpm * 0.65 + (frame.gear || 1) * 0.03;
-        idleLoop.src.playbackRate.setTargetAtTime(idleRate, now, 0.06);
-        idleLoop.filter.frequency.setTargetAtTime(950 + rpm * 1800 + thr * 700, now, 0.08);
-        idleLoop.gain.gain.setTargetAtTime(0.55 * (1 - thr * 0.2) + spdNorm * 0.22, now, 0.08);
+        this._setParam(idleLoop.src.playbackRate, idleRate, now, 0.06);
+        this._setParam(idleLoop.filter.frequency, 950 + rpm * 1800 + thr * 700, now, 0.08);
+        this._setParam(idleLoop.gain.gain, 0.55 * (1 - thr * 0.2) + spdNorm * 0.22, now, 0.08);
       }
       if (accelLoop) {
         const accelRate = 0.8 + rpm * 0.75 + spdNorm * 0.28;
-        accelLoop.src.playbackRate.setTargetAtTime(accelRate, now, 0.06);
-        accelLoop.filter.frequency.setTargetAtTime(1400 + rpm * 3400 + thr * 1400, now, 0.08);
+        this._setParam(accelLoop.src.playbackRate, accelRate, now, 0.06);
+        this._setParam(accelLoop.filter.frequency, 1400 + rpm * 3400 + thr * 1400, now, 0.08);
         const accelGain = 0.26 + thr * 0.56 + rpm * 0.34 + spdNorm * 0.28;
-        accelLoop.gain.gain.setTargetAtTime(accelGain, now, 0.07);
+        this._setParam(accelLoop.gain.gain, accelGain, now, 0.07);
       }
       if (driftLoop) {
         const slipVol = U.clamp(((frame.slip || 0) - 0.12) * 1.25, 0, 0.52);
-        driftLoop.gain.gain.setTargetAtTime(slipVol, now, 0.06);
-        driftLoop.src.playbackRate.setTargetAtTime(0.92 + Math.min(0.28, (frame.slip || 0) * 0.4), now, 0.08);
+        this._setParam(driftLoop.gain.gain, slipVol, now, 0.06);
+        this._setParam(driftLoop.src.playbackRate, 0.92 + Math.min(0.28, (frame.slip || 0) * 0.4), now, 0.08);
       }
-      this.wind.g.gain.setTargetAtTime(U.clamp((frame.speed || 0) / 50, 0, 1) * 0.14, now, 0.2);
+      this._setParam(this.wind.g.gain, U.clamp((frame.speed || 0) / 50, 0, 1) * 0.14, now, 0.2);
     } else {
-      if (idleLoop) idleLoop.gain.gain.setTargetAtTime(0, now, 0.14);
-      if (accelLoop) accelLoop.gain.gain.setTargetAtTime(0, now, 0.14);
-      if (driftLoop) driftLoop.gain.gain.setTargetAtTime(0, now, 0.06);
-      this.wind.g.gain.setTargetAtTime(0, now, 0.2);
+      if (idleLoop) this._setParam(idleLoop.gain.gain, 0, now, 0.14);
+      if (accelLoop) this._setParam(accelLoop.gain.gain, 0, now, 0.14);
+      if (driftLoop) this._setParam(driftLoop.gain.gain, 0, now, 0.06);
+      this._setParam(this.wind.g.gain, 0, now, 0.2);
     }
 
-    this.surf.g.gain.setTargetAtTime(U.clamp(1 - frame.shoreDist / 90, 0, 1) * 0.16, now, 0.3);
-    this.rain.g.gain.setTargetAtTime(Weather.rain * Weather.rain * (frame.driving ? 0.03 : 0.07), now, 0.2);
-    this.city.g.gain.setTargetAtTime(frame.shoreDist > 60 ? 0.045 : 0.02, now, 0.5);
+    this._setParam(this.surf.g.gain, U.clamp(1 - frame.shoreDist / 90, 0, 1) * 0.16, now, 0.3);
+    this._setParam(this.rain.g.gain, Weather.rain * Weather.rain * (frame.driving ? 0.03 : 0.07), now, 0.2);
+    this._setParam(this.city.g.gain, frame.shoreDist > 60 ? 0.045 : 0.02, now, 0.5);
 
     if (sirenLoop) {
       const sirenDist = frame.sirenDist;
       const sirenVol = sirenDist < 200 ? U.clamp(1 - sirenDist / 200, 0, 1) * 0.28 : 0;
-      sirenLoop.gain.gain.setTargetAtTime(sirenVol, now, 0.1);
+      this._setParam(sirenLoop.gain.gain, sirenVol, now, 0.1);
       if (sirenLoop.pan) {
-        sirenLoop.pan.pan.setTargetAtTime(U.clamp(frame.sirenPan || 0, -1, 1) * 0.85, now, 0.1);
+        this._setParam(sirenLoop.pan.pan, U.clamp(frame.sirenPan || 0, -1, 1) * 0.85, now, 0.1);
       }
     }
 
@@ -1095,6 +1159,10 @@ const Sound = {
     bpf.frequency.value = 900;
     spray.connect(bpf).connect(out).connect(this.sfx);
     this.env(out, now, 0.01, 0.5, 0.6);
+    spray.onended = () => {
+      spray.onended = null;
+      try { spray.disconnect(); bpf.disconnect(); out.disconnect(); } catch (_) {}
+    };
     spray.start(now);
     spray.stop(now + 0.8);
   },
@@ -1116,6 +1184,10 @@ const Sound = {
     out.gain.exponentialRampToValueAtTime(0.002, now + 3.6);
 
     rumble.connect(lpf).connect(out).connect(this.sfx);
+    rumble.onended = () => {
+      rumble.onended = null;
+      try { rumble.disconnect(); lpf.disconnect(); out.disconnect(); } catch (_) {}
+    };
     rumble.start();
     rumble.stop(now + 3.7);
   },
@@ -1137,6 +1209,10 @@ const Sound = {
       lpf.frequency.value = isWasted ? 600 : 4000;
       osc.connect(lpf).connect(out).connect(this.sfx);
       this.env(out, now + delay, 0.01, isWasted ? 0.25 : 0.18, isWasted ? 1.2 : 0.35);
+      osc.onended = () => {
+        osc.onended = null;
+        try { osc.disconnect(); lpf.disconnect(); out.disconnect(); } catch (_) {}
+      };
       osc.start(now + delay);
       osc.stop(now + delay + 1.5);
     }
