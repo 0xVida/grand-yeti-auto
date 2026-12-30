@@ -3032,3 +3032,57 @@ body.is-mobile *::after {
   0%, 100% { transform: scale(1); }
   50% { transform: scale(1.08); }
 }
+
+/* Title screen Sui Account bar & onboarding modal */
+#fc-account-bar {
+  position: fixed;
+  top: max(14px, env(safe-area-inset-top));
+  right: max(16px, env(safe-area-inset-right));
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 10px 7px 14px;
+  border-radius: 6px;
+  background: rgba(8, 18, 34, 0.82);
+  border: 1px solid rgba(125, 211, 252, 0.32);
+  color: #e2f2ff;
+  font: 700 13px/1 'Chakra Petch', system-ui, sans-serif;
+  letter-spacing: 0.04em;
+}
+#fc-account-status.is-linked { color: #7ee2a8; }
+.fc-acct-btn {
+  padding: 7px 12px;
+  border: 0;
+  border-radius: 4px;
+  background: #0ea5e9;
+  color: #061322;
+  font: 800 12px/1 'Chakra Petch', system-ui, sans-serif;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.fc-acct-btn:hover { background: #38bdf8; }
+
+#fc-wallet-gate {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(4, 11, 22, 0.78);
+}
+#fc-wallet-gate[hidden] { display: none; }
+.fc-wg-box { width: min(420px, 94vw); }
+.fc-wg-body { padding: 16px 20px 18px; display: flex; flex-direction: column; gap: 12px; }
+.fc-wg-copy { margin: 0; font-size: 14px; line-height: 1.45; color: #cde2f5; }
+.fc-wg-actions { display: flex; flex-direction: column; gap: 8px; }
+.fc-wg-primary { width: 100%; padding: 12px 14px; background: #0ea5e9 !important; color: #041220 !important; font-weight: 800; }
+.fc-wg-google { width: 100%; padding: 11px 14px; background: #1e293b !important; color: #f8fafc !important; border: 1px solid rgba(148, 163, 184, 0.35); }
+.fc-wg-link { align-self: flex-start; padding: 2px 0; border: 0; background: none; color: #7dd3fc; font: 600 12.5px/1.3 'Space Grotesk', system-ui, sans-serif; text-decoration: underline; cursor: pointer; }
+.fc-wg-msg { margin: 0; min-height: 18px; font-size: 13px; color: #7dd3fc; }
+.fc-wg-msg.is-err { color: #fda4af; }
+.fc-wg-foot { display: flex; justify-content: space-between; align-items: center; padding-top: 6px; border-top: 1px solid rgba(148, 163, 184, 0.2); }
+.fc-wg-skip { padding: 4px 0; border: 0; background: none; color: #94a3b8; font: 600 13px/1 'Space Grotesk', system-ui, sans-serif; cursor: pointer; }
+.fc-wg-skip:hover { color: #e2f2ff; }

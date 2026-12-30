@@ -369,7 +369,133 @@ const Game = (() => {
   }
 
   function bindHomeScreenWidgets(engine, savedData, qualitySelect) {
+    let vaultInst = null;
+    let vaultSkipped = false;
+    let pendingLaunch = null;
+
+    const acctStatus = U.el('fc-account-status');
+    const acctBtn = U.el('fc-account-btn');
+    const wgModal = U.el('fc-wallet-gate');
+    const wgClose = U.el('fc-wg-close');
+    const wgPasskey = U.el('fc-wg-passkey');
+    const wgGoogle = U.el('fc-wg-google');
+    const wgRecover = U.el('fc-wg-recover');
+    const wgMsg = U.el('fc-wg-msg');
+    const wgSkip = U.el('fc-wg-skip');
+    const wgSignout = U.el('fc-wg-signout');
+
+    const shortAddr = (a) => (a && a.length > 14 ? `${a.slice(0, 6)}...${a.slice(-4)}` : a || '');
+
+    const refreshAccountUi = () => {
+      const door = vaultInst && vaultInst.door;
+      if (acctStatus && acctBtn) {
+        if (door && door.address) {
+          acctStatus.textContent = `Sui Testnet · ${shortAddr(door.address)}`;
+          acctStatus.classList.add('is-linked');
+          acctBtn.textContent = 'Account';
+        } else {
+          acctStatus.textContent = 'Sui Testnet · Offline';
+          acctStatus.classList.remove('is-linked');
+          acctBtn.textContent = 'Connect Sui';
+        }
+      }
+      if (vaultInst) {
+        if (wgPasskey) {
+          wgPasskey.hidden = !vaultInst.hasPasskey;
+          wgPasskey.textContent = vaultInst.knowsPasskey() ? 'Unlock Passkey' : 'Set up Passkey';
+        }
+        if (wgGoogle) wgGoogle.hidden = !vaultInst.hasGoogle;
+        if (wgRecover) wgRecover.hidden = !(vaultInst.hasPasskey && !vaultInst.knowsPasskey());
+        if (wgSignout) wgSignout.hidden = !(door && door.address);
+      }
+    };
+
+    const ensureVault = async () => {
+      if (vaultInst) return vaultInst;
+      if (typeof window.loadFrostVault !== 'function') return null;
+      try {
+        const mod = await window.loadFrostVault();
+        vaultInst = mod && mod.default ? mod.default : mod;
+        if (vaultInst.ready) await vaultInst.ready();
+        if (!vaultInst.door && vaultInst.prepareGoogle) {
+          vaultInst.prepareGoogle().then(refreshAccountUi, () => {});
+        }
+        refreshAccountUi();
+      } catch (_) {}
+      return vaultInst;
+    };
+
+    // Warm up saved Passkey/Google session in the background on title load
+    ensureVault();
+
+    const closeWalletGate = () => {
+      if (wgModal) wgModal.hidden = true;
+      pendingLaunch = null;
+    };
+
+    const openWalletGate = async (afterConnect) => {
+      pendingLaunch = afterConnect || null;
+      if (wgMsg) { wgMsg.textContent = ''; wgMsg.classList.remove('is-err'); }
+      if (wgSkip) wgSkip.textContent = afterConnect ? 'Play offline for now' : 'Close';
+      if (wgModal) wgModal.hidden = false;
+      await ensureVault();
+      refreshAccountUi();
+    };
+
+    const runWalletAction = async (label, fn) => {
+      const v = await ensureVault();
+      if (!v) return;
+      if (wgMsg) { wgMsg.textContent = label; wgMsg.classList.remove('is-err'); }
+      [wgPasskey, wgGoogle, wgRecover].forEach((b) => { if (b) b.disabled = true; });
+      try {
+        await fn(v);
+        refreshAccountUi();
+        if (wgMsg) wgMsg.textContent = `Connected ${shortAddr(v.door && v.door.address)}`;
+        const next = pendingLaunch;
+        if (wgModal) wgModal.hidden = true;
+        pendingLaunch = null;
+        if (next) next();
+      } catch (err) {
+        if (wgMsg) {
+          wgMsg.textContent = (err && err.message) || 'Could not sign in.';
+          wgMsg.classList.add('is-err');
+        }
+      } finally {
+        [wgPasskey, wgGoogle, wgRecover].forEach((b) => { if (b) b.disabled = false; });
+      }
+    };
+
+    if (acctBtn) acctBtn.addEventListener('click', () => openWalletGate(null));
+    if (wgClose) wgClose.addEventListener('click', closeWalletGate);
+    if (wgPasskey) wgPasskey.addEventListener('click', () => runWalletAction('Confirm passkey in browser...', (v) => v.withPasskey()));
+    if (wgGoogle) wgGoogle.addEventListener('click', () => runWalletAction('Opening Google sign-in...', (v) => v.withGoogle()));
+    if (wgRecover) wgRecover.addEventListener('click', () => runWalletAction('Confirm passkey twice to restore...', (v) => v.withOldPasskey()));
+    if (wgSignout) {
+      wgSignout.addEventListener('click', () => {
+        if (vaultInst && vaultInst.close) vaultInst.close();
+        refreshAccountUi();
+        if (wgMsg) wgMsg.textContent = 'Disconnected.';
+      });
+    }
+    if (wgSkip) {
+      wgSkip.addEventListener('click', () => {
+        const next = pendingLaunch;
+        if (next) vaultSkipped = true;
+        closeWalletGate();
+        if (next) next();
+      });
+    }
+
     const launch = () => engine.start();
+    const launchWithAccount = () => {
+      const linked = !!(vaultInst && vaultInst.door && vaultInst.door.address);
+      if (!linked && !vaultSkipped && typeof window.loadFrostVault === 'function' && wgModal) {
+        openWalletGate(launch);
+        return;
+      }
+      launch();
+    };
+
     const newGameModal = U.el('fc-newgame');
     const playBtn = U.el('fc-play');
     if (playBtn) {
@@ -380,7 +506,7 @@ const Game = (() => {
           if (back) back.focus();
           return;
         }
-        launch();
+        launchWithAccount();
       });
     }
 
@@ -392,12 +518,12 @@ const Game = (() => {
       newGameYes.addEventListener('click', () => {
         closeNewGame();
         engine.resetProgress();
-        launch();
+        launchWithAccount();
       });
     }
 
     const continueBtn = U.el('fc-continue');
-    if (continueBtn) continueBtn.addEventListener('click', launch);
+    if (continueBtn) continueBtn.addEventListener('click', launchWithAccount);
 
     if (qualitySelect) {
       qualitySelect.addEventListener('change', () => {
